@@ -1,0 +1,5 @@
+id = "provider-usage"
+name = "Provider Usage"
+version = "0.0.1"
+contract = "1.15"
+description = "Show provider quota in the model picker."

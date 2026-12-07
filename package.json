@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "opencode-provider-usage",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Provider quota in the OpenCode Rune model picker",
+  "license": "MIT",
+  "homepage": "https://github.com/Pavior0/opencode-provider-usage#readme",
+  "bugs": "https://github.com/Pavior0/opencode-provider-usage/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Pavior0/opencode-provider-usage.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./server": "./index.ts",
+    "./rpc": "./src/rpc.ts"
+  },
+  "scripts": {
+    "check": "bun fmt --check && tsc --noEmit && bun build rune/provider-usage/init.js --external @opencode/plugin > /dev/null",
+    "format": "bun fmt"
+  },
+  "peerDependencies": {
+    "@opencode/plugin": "^2.4.3",
+    "effect": "^4.1.0"
+  },
+  "devDependencies": {
+    "@opencode/plugin": "2.4.3",
+    "effect": "4.1.0",
+    "typescript": "^5.9.3"
+  }
+}

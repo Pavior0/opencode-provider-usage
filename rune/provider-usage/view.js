@@ -2,7 +2,7 @@ const ui = require("@opencode/ui")
 
 const names = { openai: "OpenAI", "antigravity-acp": "Antigravity" }
 const sources = { opencode: "OpenCode account", codex: "Codex CLI", agy: "Antigravity CLI" }
-const paths = { openai: "codexPath", "antigravity-acp": "agyPath" }
+const paths = { openai: "codex.path", "antigravity-acp": "antigravity.path" }
 
 function resetLabel(resetsAt, now) {
   const minutes = Math.ceil((resetsAt - now) / 60000)
@@ -93,7 +93,7 @@ function quota(report, now) {
     : []
 }
 
-function page(state, now, toggle) {
+function page(state, now, toggle, editPath) {
   if (!state.reports) {
     return ui.text(state.message || "Reading usage…", { size: 14, color: "text-muted" })
   }
@@ -125,9 +125,21 @@ function page(state, now, toggle) {
             {
               id: report.provider + "-path",
               title: report.provider === "openai" ? "Codex executable" : "Antigravity executable",
-              description: "Server plugin option: " + paths[report.provider],
+              description:
+                editPath && state.pathDirectory
+                  ? path
+                  : "Server plugin option: " + paths[report.provider],
             },
-            ui.text(path, { color: "text-muted", maxW: 260, truncate: true }),
+            editPath && state.pathDirectory
+              ? ui.button({
+                  key: report.provider + "-edit-path",
+                  text: "Edit",
+                  label: "Edit " + title + " executable path",
+                  variant: "neutral",
+                  disabled: state.phase !== "ready",
+                  onPress: () => editPath(report),
+                })
+              : ui.text(path, { color: "text-muted", maxW: 260, truncate: true }),
           ),
         ]),
       ])

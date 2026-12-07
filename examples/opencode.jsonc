@@ -4,11 +4,14 @@
     {
       "package": "https://github.com/Pavior0/opencode-provider-usage.git",
       "options": {
-        // Optional executable paths on the OpenCode server:
-        // "codexPath": "/path/to/codex",
-        // "agyPath": "/path/to/agy",
-        "openaiEnabled": true,
-        "antigravityEnabled": true,
+        "codex": {
+          // "path": "/path/to/codex",
+          "enabled": true,
+        },
+        "antigravity": {
+          // "path": "/path/to/agy",
+          "enabled": true,
+        },
       },
     },
   ],

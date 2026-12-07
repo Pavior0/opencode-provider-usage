@@ -24,6 +24,7 @@ const Report = Schema.Struct({
   enabled: Schema.Boolean,
   configurable: Schema.Boolean,
   executable: Schema.optionalKey(Schema.String),
+  pathOverride: Schema.optionalKey(Schema.String),
   ...Usage.fields,
 })
 
@@ -37,7 +38,12 @@ export const UsageRpc = Rpc.define({
           picker: Schema.optionalKey(Schema.Boolean),
         }),
       ),
-      output: Schema.toStandardSchemaV1(Schema.Struct({ reports: Schema.Array(Report) })),
+      output: Schema.toStandardSchemaV1(
+        Schema.Struct({
+          reports: Schema.Array(Report),
+          pathDirectory: Schema.optionalKey(Schema.String),
+        }),
+      ),
     },
     openai: {
       input: Schema.toStandardSchemaV1(Schema.Struct({})),

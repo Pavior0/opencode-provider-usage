@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "opencode-provider-usage",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "OpenAI and Antigravity quotas for OpenCode Rune and TUI",
+  "description": "Track Codex and Google Antigravity usage limits and reset times in OpenCode Rune and TUI",
   "license": "MIT",
   "homepage": "https://github.com/Pavior0/opencode-provider-usage#readme",
   "bugs": "https://github.com/Pavior0/opencode-provider-usage/issues",
@@ -30,5 +30,16 @@
     "@opencode/plugin": "2.4.3",
     "effect": "4.1.0",
     "typescript": "^5.9.3"
-  }
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "opencode-rune",
+    "codex",
+    "chatgpt",
+    "antigravity",
+    "rate-limit",
+    "usage-tracker",
+    "tui"
+  ]
 }

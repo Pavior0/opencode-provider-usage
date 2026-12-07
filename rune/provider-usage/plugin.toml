@@ -1,5 +1,5 @@
 id = "provider-usage"
 name = "Provider Usage"
-version = "0.1.0"
+version = "0.2.0"
 contract = "1.15"
 description = "View OpenAI and Antigravity quota and manage usage queries."

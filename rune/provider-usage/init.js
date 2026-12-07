@@ -1,5 +1,6 @@
 const plugin = require("@opencode/plugin")
 const view = require("./view")
+const paths = require("./path")
 const ui = require("@opencode/ui")
 
 module.exports = plugin.defineWindow((ctx) => {
@@ -9,6 +10,9 @@ module.exports = plugin.defineWindow((ctx) => {
   const server = ctx.GetService("Server")
   const servers = ctx.GetService("Servers")
   const layout = ctx.GetService("Layout")
+  const dialog = ctx.GetService("Dialog")
+  const process = ctx.GetService("Process")
+  const app = ctx.GetService("App")
   const system = ctx.GetService("System")
   const changed = ctx.CreateSignal()
   let state = { phase: "idle" }
@@ -40,6 +44,7 @@ module.exports = plugin.defineWindow((ctx) => {
       phase: provider ? "saving" : "loading",
       key: location.key,
       reports: state.key === location.key ? state.reports : undefined,
+      pathDirectory: state.key === location.key ? state.pathDirectory : undefined,
     }
     set(request)
     task.spawn(async () => {
@@ -59,7 +64,12 @@ module.exports = plugin.defineWindow((ctx) => {
         }
         const result = await rpc(location, "read", {})
         if (state === request && scope().key === location.key) {
-          set({ phase: "ready", key: location.key, reports: result.reports })
+          set({
+            phase: "ready",
+            key: location.key,
+            reports: result.reports,
+            pathDirectory: result.pathDirectory,
+          })
         }
       } catch {
         if (state === request && scope().key === location.key) {
@@ -67,10 +77,43 @@ module.exports = plugin.defineWindow((ctx) => {
             phase: "failed",
             key: location.key,
             reports,
+            pathDirectory: request.pathDirectory,
             message: "Could not read provider usage. Check the server plugin and try again.",
           })
         }
       }
+    })
+  }
+
+  function editPath(report) {
+    const location = scope()
+    const directory = state.pathDirectory
+    if (state.phase !== "ready" || !directory || !servers.Endpoint(location.server)?.sameMachine)
+      return
+    task.spawn(async () => {
+      const input = await dialog.PromptAsync({
+        title: report.provider === "openai" ? "Codex executable" : "Antigravity executable",
+        body: "Enter an absolute path. Leave blank to use the server default.",
+        confirmLabel: "Save",
+        placeholder: report.executable || "Automatic",
+        initial: report.pathOverride || "",
+      })
+      if (input == null || scope().key !== location.key) return
+      const result = await paths.save(
+        process,
+        app.CliCommand(),
+        report.provider,
+        directory,
+        input.trim(),
+      )
+      if (result.error) {
+        await dialog.AlertAsync({ title: "Could not change executable", body: result.error })
+        return
+      }
+      if (scope().key !== location.key) return
+      pickerRead = null
+      models.SetBadges([])
+      refresh()
     })
   }
 
@@ -146,8 +189,9 @@ module.exports = plugin.defineWindow((ctx) => {
         task.defer(() => {
           if (state.key !== key) refresh()
         })
-      return v.Memo("provider-usage", key + ":" + changed.Version(), () =>
-        view.page(current, system.Now(), refresh),
+      const local = app.Platform !== "web" && servers.Endpoint()?.sameMachine === true
+      return v.Memo("provider-usage", key + ":" + changed.Version() + ":" + local, () =>
+        view.page(current, system.Now(), refresh, local ? editPath : undefined),
       )
     },
     renderActions(v) {

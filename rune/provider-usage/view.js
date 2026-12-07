@@ -17,23 +17,48 @@ function resetLabel(resetsAt, now) {
 }
 
 function meter(window, now, index) {
-  const reached = window.usedPercent >= 100
-  const used = Math.round(window.usedPercent) + "% used"
+  const used = window.usedPercent
+  const reached = used >= 100
   const reset = resetLabel(window.resetsAt, now)
-  return ui.col({ key: "window-" + index, w: "full", gap: 6 }, [
-    ui.row({ w: "full", align: "center", gap: 10 }, [
-      ui.text(window.label, { grow: 1, size: 14 }),
-      ui.text(used, { tabular: true, color: reached ? "status-danger-strong" : "text-base" }),
+  const label = window.label === "5-hour" ? "5-hour window" : window.label
+  return ui.col({ key: "window-" + index, w: "full", gap: 12 }, [
+    ui.row({ w: "full", align: "center", justify: "between", gap: 6, wrap: true }, [
+      ui.row({ align: "center", gap: 6 }, [
+        ui.text(label, { weight: "semibold", size: 14 }),
+        ui.text("·", { color: "text-muted" }),
+        ui.text(Math.round(used) + "% used", {
+          tabular: true,
+          color: reached ? "status-danger-strong" : "text-muted",
+        }),
+      ]),
+      ...(reset ? [ui.text(reset, { size: 12, color: "text-muted", tabular: true })] : []),
     ]),
-    ui.box({ key: "track", w: "full", h: 8, radius: 2, fill: "surface-3", clip: true }, [
-      ui.box({
-        key: "fill",
-        w: window.usedPercent + "%",
-        h: 8,
-        fill: reached ? "status-danger-strong" : "surface-inverse",
-      }),
+    ui.row({ key: "track", w: "full", h: 8, gap: 4 }, [
+      ...(used > 0
+        ? [
+            ui.box({
+              key: "used",
+              grow: used,
+              h: 8,
+              radius: 2,
+              fill: reached ? "status-danger-strong" : "accent",
+            }),
+          ]
+        : []),
+      ...(used < 100
+        ? [
+            ui.box({
+              key: "remaining",
+              grow: 100 - used,
+              h: 8,
+              radius: 2,
+              fill: "surface-4",
+              border: "border-weak",
+              borderWidth: 0.5,
+            }),
+          ]
+        : []),
     ]),
-    ...(reset ? [ui.text(reset, { size: 13, color: "text-muted", tabular: true })] : []),
   ])
 }
 
@@ -49,7 +74,23 @@ function quota(report, now) {
     }
     rows.push(meter(window, now, index))
   }
-  return rows
+  return rows.length
+    ? [
+        ui.col(
+          {
+            key: "quota",
+            w: "full",
+            gap: 20,
+            pad: 20,
+            radius: 6,
+            fill: "surface-1",
+            border: "border-weak",
+            borderWidth: 0.5,
+          },
+          rows,
+        ),
+      ]
+    : []
 }
 
 function page(state, now, toggle) {
@@ -63,6 +104,7 @@ function page(state, now, toggle) {
       const path = report.executable || "Automatic"
       return ui.col({ key: report.provider, w: "full", gap: 12 }, [
         ui.text(title, { size: 16, weight: "medium" }),
+        ...quota(report, now),
         ui.settingsList({ key: "preferences" }, [
           ui.settingsRow(
             {
@@ -88,7 +130,6 @@ function page(state, now, toggle) {
             ui.text(path, { color: "text-muted", maxW: 260, truncate: true }),
           ),
         ]),
-        ...quota(report, now),
       ])
     }),
   ])

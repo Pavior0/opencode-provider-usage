@@ -48,7 +48,7 @@ CLI paths are configured on the OpenCode **server**, in the plugin's `options` i
 
 The settings and TUI switches persist per OpenCode server. A provider that is disabled in server configuration cannot be enabled from a client. There is no polling; usage is queried when you open the page or picker or run the command. CLI results are reused for 30 seconds. Commands run under the server user's login; the plugin sends no prompts, reads no CLI credential files, and returns no tokens to clients.
 
-The quota probes follow [Codex](https://github.com/openai/codex/tree/main/codex-rs/app-server-protocol) and [T3 Code](https://github.com/pingdotgg/t3code). The Rune page uses the same quota-track treatment as the [OpenCode Go usage dialog](https://github.com/anomalyco/opencode/blob/dev/packages/app/src/usage/dialog.tsx).
+The quota probes follow [Codex](https://github.com/openai/codex/tree/main/codex-rs/app-server-protocol) and [T3 Code](https://github.com/pingdotgg/t3code). The Rune quota panels follow [OpenCode Console](https://opencode.ai/console) → Billing → Go usage, using Rune’s theme colors.
 
 ## Development
 

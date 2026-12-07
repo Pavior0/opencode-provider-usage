@@ -14,6 +14,7 @@
 ## What it shows
 
 - **Rune**: Open **Settings → Provider usage** or run `/provider-usage` for per-window bars, percentages, reset times, and a switch per provider. The model picker also shows compatible account quotas beside the models.
+- **OpenCode Go** (Rune): Shows the 5-hour, weekly and monthly windows for the active OpenCode Console workspace. It uses the same OpenCode usage endpoint and login as the built-in Usage dialog. No separate sign-in is required.
 - **OpenCode TUI**: Run `/provider-usage` or choose **Provider usage** from the command palette. **Provider usage: Enable or disable queries** changes the same server-side preferences as Rune.
 - **OpenAI**: Automatically uses OpenCode's active native Codex OAuth connection when available. Otherwise it reads the signed-in Codex CLI account over the official app-server protocol. A configured `codex.path` or `CODEX_BIN` selects the CLI account for the usage page. The CLI account may differ from OpenCode's, so its quota is not attached to OpenAI model rows. ChatGPT token sharing and API-key billing are separate from Codex subscription quota.
 - **Antigravity**: Detects `agy` and uses its signed-in Google account via `agy usage --json` (1.5.22+). Gemini and Claude/GPT have separate pools. The usage plugin works without the Antigravity ACP plugin; it only annotates model rows when that provider is present.

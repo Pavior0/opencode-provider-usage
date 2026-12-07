@@ -8,8 +8,9 @@
 
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-在 **Rune → 设置 → Provider usage** 查看 OpenAI 和 Antigravity 的订阅额度。每个额度窗口都有进度条、已用百分比和重置时间。**OpenCode TUI** 可输入 `/provider-usage`，或从命令面板打开 **Provider usage**。两个客户端共用同一个服务端查询和开关。
+在 **Rune → 设置 → Provider usage** 查看 OpenCode Go、OpenAI 和 Antigravity 的订阅额度。每个额度窗口都有进度条、已用百分比和重置时间。**OpenCode TUI** 可输入 `/provider-usage`，或从命令面板查看 OpenAI 和 Antigravity。
 
+- **OpenCode Go**：复用内置用量窗口的服务端接口和当前 Console 登录，显示 5 小时、周、月三个窗口，无需另行登录。
 - **OpenAI**：优先读取 OpenCode 当前使用的 Codex OAuth 连接。没有兼容的连接时，通过官方 Codex app-server 查询服务端已登录的 Codex CLI 账号。配置 `codex.path` 或 `CODEX_BIN` 会直接选用 CLI 账号。CLI 额度会标明来源，不会冒充 OpenCode 模型额度。ChatGPT token sharing 与 API key 有各自独立的计费。
 - **Antigravity**：自动找 `agy`，用 `agy usage --json` 读取 Google 登录对应的额度（需要 1.5.22+）。Gemini 和 Claude/GPT 分开显示；查询不依赖 Antigravity ACP 插件。
 

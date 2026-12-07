@@ -31,6 +31,46 @@ module.exports = plugin.defineWindow((ctx) => {
     return output
   }
 
+  async function readGo(location) {
+    try {
+      // Rune's built-in Usage dialog reads the active Console workspace through this endpoint.
+      const query = location.directory
+        ? "?location%5Bdirectory%5D=" + server.EncodeUri(location.directory)
+        : ""
+      const response = await server.RequestAsync(
+        "GET",
+        "/api/experimental/usage/limits" + query,
+        null,
+        { server: location.server, timeout: 15 },
+      )
+      if (!response.ok) return { message: "Could not read OpenCode Go usage." }
+      const info = response.json?.data ?? response.json
+      if (!info?.workspace) {
+        return { message: "Connect OpenCode Console to view Go usage." }
+      }
+      if (!info.go) return { message: "This OpenCode workspace has no Go allowance." }
+      const windows = [
+        ["5-hour", info.go.rolling],
+        ["Weekly", info.go.weekly],
+        ["Monthly", info.go.monthly],
+      ].flatMap(([label, window]) =>
+        Number.isFinite(window?.percent)
+          ? [
+              {
+                label,
+                usedPercent: Math.max(0, Math.min(100, window.percent)),
+                resetsAt: window.resetsAt,
+                limited: window.limited,
+              },
+            ]
+          : [],
+      )
+      return windows.length ? { windows } : { message: "Could not read OpenCode Go usage." }
+    } catch {
+      return { message: "Could not read OpenCode Go usage." }
+    }
+  }
+
   function set(next) {
     state = next
     changed.Fire()
@@ -45,10 +85,12 @@ module.exports = plugin.defineWindow((ctx) => {
       key: location.key,
       reports: state.key === location.key ? state.reports : undefined,
       pathDirectory: state.key === location.key ? state.pathDirectory : undefined,
+      go: state.key === location.key ? state.go : undefined,
     }
     set(request)
     task.spawn(async () => {
       let reports = request.reports
+      let go = request.go
       try {
         if (provider) {
           const saved = await rpc(location, "setEnabled", { provider, enabled })
@@ -62,13 +104,19 @@ module.exports = plugin.defineWindow((ctx) => {
             models.SetBadges([])
           }
         }
-        const result = await rpc(location, "read", {})
+        const [result, nextGo] = await Promise.all([
+          rpc(location, "read", {}).catch(() => undefined),
+          provider && go ? go : readGo(location),
+        ])
+        go = nextGo
+        if (!result) throw new Error("Could not read provider usage.")
         if (state === request && scope().key === location.key) {
           set({
             phase: "ready",
             key: location.key,
             reports: result.reports,
             pathDirectory: result.pathDirectory,
+            go,
           })
         }
       } catch {
@@ -78,6 +126,7 @@ module.exports = plugin.defineWindow((ctx) => {
             key: location.key,
             reports,
             pathDirectory: request.pathDirectory,
+            go,
             message: "Could not read provider usage. Check the server plugin and try again.",
           })
         }

@@ -18,7 +18,7 @@ function resetLabel(resetsAt, now) {
 
 function meter(window, now, index) {
   const used = window.usedPercent
-  const reached = used >= 100
+  const reached = window.limited || used >= 100
   const reset = resetLabel(window.resetsAt, now)
   const label = window.label === "5-hour" ? "5-hour window" : window.label
   return ui.col({ key: "window-" + index, w: "full", gap: 12 }, [
@@ -94,12 +94,20 @@ function quota(report, now) {
 }
 
 function page(state, now, toggle, editPath) {
-  if (!state.reports) {
+  if (!state.reports && !state.go) {
     return ui.text(state.message || "Reading usage…", { size: 14, color: "text-muted" })
   }
   return ui.col({ w: "full", gap: 24 }, [
+    ...(state.go
+      ? [
+          ui.col({ key: "opencode-go", w: "full", gap: 12 }, [
+            ui.text("OpenCode Go", { size: 16, weight: "medium" }),
+            ...quota({ ...state.go, enabled: true }, now),
+          ]),
+        ]
+      : []),
     ...(state.message ? [ui.text(state.message, { color: "text-muted" })] : []),
-    ...state.reports.map((report) => {
+    ...(state.reports ?? []).map((report) => {
       const title = names[report.provider]
       const path = report.executable || "Automatic"
       return ui.col({ key: report.provider, w: "full", gap: 12 }, [

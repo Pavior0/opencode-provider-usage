@@ -27,7 +27,7 @@ This project is source-first and is not published to npm. Install the server hal
 opencode plugin add https://github.com/Pavior0/opencode-provider-usage.git
 ```
 
-See [examples/opencode.jsonc](examples/opencode.jsonc) for the equivalent configuration. Pin a Git tag or commit for reproducible installs.
+See [examples/opencode.jsonc](examples/opencode.jsonc) for the resulting configuration. Use `plugin add` for the first install so OpenCode fetches the Git package. Pin a Git tag or commit for reproducible installs.
 
 Clone the repository on the machine running Rune, then launch it with the window plugin:
 

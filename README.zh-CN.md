@@ -20,7 +20,7 @@
 opencode plugin add https://github.com/Pavior0/opencode-provider-usage.git
 ```
 
-等价配置见 [examples/opencode.jsonc](examples/opencode.jsonc)。在运行 Rune 的机器上克隆仓库，再加载窗口插件：
+安装后的配置见 [examples/opencode.jsonc](examples/opencode.jsonc)。首次安装请用 `plugin add` 拉取 Git 包。在运行 Rune 的机器上克隆仓库，再加载窗口插件：
 
 ```sh
 git clone https://github.com/Pavior0/opencode-provider-usage.git

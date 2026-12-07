@@ -1,4 +1,15 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugins": ["https://github.com/Pavior0/opencode-provider-usage.git"],
+  "plugins": [
+    {
+      "package": "https://github.com/Pavior0/opencode-provider-usage.git",
+      "options": {
+        // Optional executable paths on the OpenCode server:
+        // "codexPath": "/path/to/codex",
+        // "agyPath": "/path/to/agy",
+        "openaiEnabled": true,
+        "antigravityEnabled": true,
+      },
+    },
+  ],
 }

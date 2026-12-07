@@ -2,36 +2,40 @@
 
 [English](README.md) · 简体中文
 
-在 OpenCode (Rune) 的模型选择器中，OpenAI 模型行会显示当前 Codex 账号所有额度窗口中的最高已用百分比。在命令面板选择 **OpenAI usage**，或输入 `/openai-usage`，可以查看每个窗口的用量和重置时间。
+在 **Rune → 设置 → Provider usage** 查看 OpenAI 和 Antigravity 的订阅额度。每个额度窗口都有进度条、已用百分比和重置时间。**OpenCode TUI** 可输入 `/provider-usage`，或从命令面板打开 **Provider usage**。两个客户端共用同一个服务端查询和开关。
 
-## 要求
-
-- OpenCode V2 server，支持 Effect 插件 API（`@opencode/plugin` 2.4.3）。
-- OpenCode (Rune) 插件契约 1.15 或更新版本。
-- OpenCode 里的 OpenAI provider 使用 **Codex browser (legacy)** 或 **Codex device code (legacy)** 登录，并走原生 Codex 端点。
-
-**Sign in with ChatGPT**（token sharing）用的是另一份额度，请在 **ChatGPT Settings → Usage** 查看。API key 和自定义 OpenAI 网关也不显示该标签。
+- **OpenAI**：优先读取 OpenCode 当前使用的 Codex OAuth 连接。没有兼容的连接时，通过官方 Codex app-server 查询服务端已登录的 Codex CLI 账号。配置 `codexPath` 或 `CODEX_BIN` 会直接选用 CLI 账号。CLI 额度会标明来源，不会冒充 OpenCode 模型额度。ChatGPT token sharing 与 API key 有各自独立的计费。
+- **Antigravity**：自动找 `agy`，用 `agy usage --json` 读取 Google 登录对应的额度（需要 1.5.22+）。Gemini 和 Claude/GPT 分开显示；查询不依赖 Antigravity ACP 插件。
 
 ## 安装
 
-在工作区所用的 OpenCode server 上安装服务端插件：
+服务端需要 OpenCode V2 和 `@opencode/plugin` 2.4.3+。用 CLI 安装：
 
 ```sh
 opencode plugin add https://github.com/Pavior0/opencode-provider-usage.git
 ```
 
-安装后的配置见 [examples/opencode.jsonc](examples/opencode.jsonc)。首次安装请用 `plugin add` 拉取 Git 包。在运行 Rune 的机器上克隆仓库，再加载窗口插件：
+V2 TUI 会加载该包的 TUI 入口。Rune 另需插件契约 1.15+，在 Rune 所在机器上运行：
 
 ```sh
 git clone https://github.com/Pavior0/opencode-provider-usage.git
 opencode-desktop --live --plugin-dir ./opencode-provider-usage/rune/provider-usage
 ```
 
-macOS 的 Rune 可执行文件在 app bundle 的 `Contents/MacOS/opencode-desktop`。持久安装可以把整个 `rune/provider-usage` 文件夹放进 [Rune 的插件目录](https://github.com/anomalyco/opencode-rune/blob/dev/crates/opencode-plugin-spec/docs/writing-a-plugin.md)。
+macOS 可执行文件在 Rune 的 app bundle 内：`Contents/MacOS/opencode-desktop`。也可以将整个 `rune/provider-usage` 目录放进 [Rune 的插件目录](https://github.com/anomalyco/opencode-rune/blob/dev/crates/opencode-plugin-spec/docs/writing-a-plugin.md) 持久加载。
 
-## 查询逻辑
+## 配置
 
-OpenCode server 使用它当前的 OpenAI 账号查询 Codex 用量接口。Rune 只接收窗口名称、百分比和重置时间。插件不会读取 Codex CLI 的本地凭证文件，也不会发送推理请求。
+在服务端的 `opencode.json(c)` 设置插件选项，见 [示例](examples/opencode.jsonc)：
+
+| 选项                 | 默认   | 用途                                           |
+| -------------------- | ------ | ---------------------------------------------- |
+| `codexPath`          | 自动   | Codex 可执行文件路径，优先于 `CODEX_BIN`。     |
+| `agyPath`            | 自动   | Antigravity 可执行文件路径，优先于 `AGY_BIN`。 |
+| `openaiEnabled`      | `true` | 设为 `false` 停止 OpenAI 用量查询。            |
+| `antigravityEnabled` | `true` | 设为 `false` 停止 Antigravity 用量查询。       |
+
+Rune 页面和 TUI 的 **Provider usage: Enable or disable queries** 都可以改开关，修改保存在 OpenCode 服务端。配置文件硬关闭的 provider 无法从客户端重新打开。插件只在打开相关 UI 或执行命令时查询，不持续轮询；CLI 查询结果复用 30 秒。
 
 ## 开发
 

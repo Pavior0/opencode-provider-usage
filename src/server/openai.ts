@@ -1,6 +1,8 @@
 import { Provider } from "@opencode/plugin/effect"
 import type { Context } from "@opencode/plugin/effect/plugin"
 import { Effect, Schema } from "effect"
+import type { Usage } from "../rpc.js"
+import { quotaWindow } from "./codex.js"
 
 const codexOrigin = "https://chatgpt.com/backend-api"
 const window = Schema.Struct({
@@ -35,15 +37,7 @@ const usage = Schema.Struct({
 })
 const decodeUsage = Schema.decodeUnknownEffect(usage)
 
-function quotaWindow(label: string, percent: number, resetAt?: number) {
-  return {
-    label,
-    usedPercent: Math.min(100, Math.max(0, percent)),
-    ...(resetAt && resetAt > 0 ? { resetsAt: resetAt * 1000 } : {}),
-  }
-}
-
-export function openAIWindows(data: typeof usage.Type) {
+function openAIWindows(data: typeof usage.Type) {
   const monthlyPlan = data.plan_type === "free" || data.plan_type === "go"
   const primary = data.rate_limit?.primary_window
   const secondary = data.rate_limit?.secondary_window
@@ -76,35 +70,19 @@ export function openAIWindows(data: typeof usage.Type) {
 }
 
 export const readOpenAIUsage = Effect.fn("ProviderUsage.openAI")(
-  function* (ctx: Context) {
-    const unsupported = {
-      windows: [],
-      message:
-        "Connect OpenAI using a Codex browser or device-code login to view its subscription quota.",
-    }
+  function* (ctx: Context): Effect.fn.Return<Usage | undefined, unknown> {
     const connection = yield* ctx.integration.connection.active("openai")
-    if (connection?.type !== "credential") return unsupported
+    if (connection?.type !== "credential") return undefined
     const credential = yield* ctx.integration.connection.resolve(connection)
-    if (credential?.type !== "oauth") return unsupported
-    if (credential.methodID === "chatgpt-token-sharing") {
-      return {
-        windows: [],
-        message: "Sign in with ChatGPT uses a separate quota. See ChatGPT Settings → Usage.",
-      }
-    }
+    if (credential?.type !== "oauth") return undefined
     if (credential.methodID !== "chatgpt-browser" && credential.methodID !== "chatgpt-headless")
-      return unsupported
+      return undefined
 
     const provider = yield* ctx.provider.get({
       providerID: Provider.ID.make("openai"),
     })
     const baseURL = provider?.data.settings?.baseURL
-    if (baseURL !== `${codexOrigin}/codex` && baseURL !== `${codexOrigin}/codex/`) {
-      return {
-        windows: [],
-        message: "The active OpenAI provider does not use the native Codex endpoint.",
-      }
-    }
+    if (baseURL !== `${codexOrigin}/codex` && baseURL !== `${codexOrigin}/codex/`) return undefined
 
     const account = credential.metadata?.accountID
     const payload = yield* Effect.tryPromise(async (signal) => {
@@ -123,8 +101,9 @@ export const readOpenAIUsage = Effect.fn("ProviderUsage.openAI")(
     })
     const windows = openAIWindows(yield* decodeUsage(payload))
     return windows.length
-      ? { windows }
+      ? { source: "opencode", windows }
       : {
+          source: "opencode",
           windows,
           message: "OpenAI did not report quota windows for this account.",
         }
@@ -133,6 +112,7 @@ export const readOpenAIUsage = Effect.fn("ProviderUsage.openAI")(
     effect.pipe(
       Effect.timeout("15 seconds"),
       Effect.orElseSucceed(() => ({
+        source: "opencode" as const,
         windows: [],
         message: "Could not read OpenAI quota. Try again.",
       })),

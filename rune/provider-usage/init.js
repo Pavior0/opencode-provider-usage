@@ -1,127 +1,184 @@
-const provider = "openai"
-const rpcId = "provider-usage"
-const method = "openai"
-const title = "OpenAI usage"
-const slash = "openai-usage"
-const timeout = 20
-const unavailable =
-  "OpenAI quota is unavailable. Check that the provider usage server plugin is installed."
-
 const plugin = require("@opencode/plugin")
+const view = require("./view")
+const ui = require("@opencode/ui")
+
 module.exports = plugin.defineWindow((ctx) => {
   const composer = ctx.GetService("Composer")
   const models = ctx.GetService("Models")
   const sessions = ctx.GetService("Sessions")
   const server = ctx.GetService("Server")
   const servers = ctx.GetService("Servers")
-  const dialog = ctx.GetService("Dialog")
+  const layout = ctx.GetService("Layout")
   const system = ctx.GetService("System")
-  let pending = null
+  const changed = ctx.CreateSignal()
+  let state = { phase: "idle" }
+  let pickerRead = null
 
-  function location() {
-    const directory = composer.Directory()
-    const serverId = servers.Current()
-    return {
-      key: JSON.stringify([serverId, directory]),
-      directory,
-      server: serverId || undefined,
+  function scope() {
+    const directory = composer.Directory() || undefined
+    const active = servers.Current() || undefined
+    return { key: JSON.stringify([active, directory]), directory, server: active, timeout: 40 }
+  }
+
+  async function rpc(location, method, input) {
+    const response = await server.RpcAsync("provider-usage", method, input, location)
+    const output = response.json?.output ?? response.json?.data?.output
+    if (!response.ok || !output) throw new Error("Provider usage is unavailable on this server.")
+    return output
+  }
+
+  function set(next) {
+    state = next
+    changed.Fire()
+  }
+
+  function refresh(provider, enabled) {
+    const location = scope()
+    if (state.key === location.key && (state.phase === "loading" || state.phase === "saving"))
+      return
+    const request = {
+      phase: provider ? "saving" : "loading",
+      key: location.key,
+      reports: state.key === location.key ? state.reports : undefined,
     }
-  }
-
-  function modelEntries() {
-    return models.List().filter((model) => model.providerId === provider)
-  }
-
-  function refresh() {
-    const scope = location()
-    if (pending?.key === scope.key) return pending.result
-    const request = { key: scope.key, result: null }
-    pending = request
-    request.result = read()
-    return request.result
-
-    async function read() {
-      let output
+    set(request)
+    task.spawn(async () => {
+      let reports = request.reports
       try {
-        const response = await server.RpcAsync(
-          rpcId,
-          method,
-          {},
-          {
-            directory: scope.directory,
-            server: scope.server,
-            timeout,
-          },
-        )
-        output = response.ok ? (response.json?.output ?? response.json?.data?.output) : null
+        if (provider) {
+          const saved = await rpc(location, "setEnabled", { provider, enabled })
+          reports = reports?.map((report) =>
+            report.provider === provider
+              ? { ...report, enabled: saved.enabled, windows: [] }
+              : report,
+          )
+          if (scope().key === location.key) {
+            pickerRead = null
+            models.SetBadges([])
+          }
+        }
+        const result = await rpc(location, "read", {})
+        if (state === request && scope().key === location.key) {
+          set({ phase: "ready", key: location.key, reports: result.reports })
+        }
       } catch {
-        output = null
+        if (state === request && scope().key === location.key) {
+          set({
+            phase: "failed",
+            key: location.key,
+            reports,
+            message: "Could not read provider usage. Check the server plugin and try again.",
+          })
+        }
       }
-      if (pending !== request) return null
-      pending = null
-      if (location().key !== scope.key) return null
-      const windows = Array.isArray(output?.windows) ? output.windows : []
-      models.SetBadges(
-        windows.length
-          ? modelEntries().map((model) => {
-              const highest = Math.max(...windows.map((window) => window.usedPercent))
-              return {
-                providerId: provider,
-                modelId: model.modelId,
-                label: highest >= 100 ? "Limit reached" : Math.round(highest) + "% used",
-                critical: highest >= 100,
-              }
-            })
-          : [],
+    })
+  }
+
+  function modelBadges(reports) {
+    return models.List().flatMap((model) => {
+      const report = reports.find(
+        (entry) => entry.provider === model.providerId && entry.source !== "codex",
       )
-      return { windows, message: output?.message }
-    }
+      if (!report) return []
+      const id = model.modelId.toLowerCase()
+      const family = id.startsWith("gemini-")
+        ? "gemini"
+        : /^(claude|gpt)-/.test(id)
+          ? "third-party"
+          : null
+      const windows =
+        report.provider === "antigravity-acp"
+          ? report.windows.filter((window) => family && window.family === family)
+          : report.windows
+      if (!windows.length) return []
+      const highest = Math.max(...windows.map((window) => window.usedPercent))
+      return [
+        {
+          providerId: model.providerId,
+          modelId: model.modelId,
+          critical: highest >= 100,
+          label: highest >= 100 ? "Limit reached" : Math.round(highest) + "% used",
+        },
+      ]
+    })
   }
 
-  function refreshPicker() {
-    if (composer.Picker() === "model" && server.IsLive() && modelEntries().length) {
-      task.spawn(refresh)
-    }
+  function readPicker() {
+    const location = scope()
+    if (composer.Picker() !== "model" || !server.IsLive() || pickerRead?.key === location.key)
+      return
+    const providers = [...new Set(models.List().map((model) => model.providerId))].filter((id) =>
+      Object.hasOwn(view.names, id),
+    )
+    if (!providers.length) return
+    pickerRead = location
+    task.spawn(async () => {
+      try {
+        const result = await rpc(location, "read", { providers, picker: true })
+        if (pickerRead === location && scope().key === location.key)
+          models.SetBadges(modelBadges(result.reports))
+      } catch {
+        if (pickerRead === location) models.SetBadges([])
+      } finally {
+        if (pickerRead === location) pickerRead = null
+      }
+    })
   }
 
-  function locationChanged() {
-    pending = null
+  function routeChanged() {
+    pickerRead = null
     models.SetBadges([])
-    refreshPicker()
+    readPicker()
   }
 
-  function windowLine(window) {
-    const minutes = Math.ceil((window.resetsAt - system.Now()) / 60000)
-    const hours = Math.floor(minutes / 60)
-    const remaining =
-      minutes > 0 ? " · resets in " + (hours > 0 ? hours + "h " : "") + (minutes % 60) + "m" : ""
-    return window.label + " · " + Math.round(window.usedPercent) + "% used" + remaining
-  }
+  ctx.AddSettingsPage({
+    id: "usage",
+    title: "Provider usage",
+    description: "Subscription limits and reset times.",
+    entries: Object.entries(view.names).flatMap(([id, name]) => [
+      { id: id + "-usage", title: name + " usage queries" },
+      { id: id + "-path", title: name + " executable" },
+    ]),
+    render(v) {
+      const key = scope().key
+      const current = state.key === key ? state : { phase: "idle" }
+      if (current.phase === "idle")
+        task.defer(() => {
+          if (state.key !== key) refresh()
+        })
+      return v.Memo("provider-usage", key + ":" + changed.Version(), () =>
+        view.page(current, system.Now(), refresh),
+      )
+    },
+    renderActions(v) {
+      return v.Memo("provider-usage-actions", changed.Version(), () =>
+        ui.button({
+          key: "refresh",
+          text: state.phase === "loading" || state.phase === "saving" ? "Refreshing…" : "Refresh",
+          variant: "neutral",
+          disabled: state.phase === "loading" || state.phase === "saving",
+          onPress: () => refresh(),
+        }),
+      )
+    },
+  })
 
   ctx.AddCommand({
     id: "usage",
-    title,
-    section: "session",
-    slash: { name: slash },
-    enabled: () => composer.Active() && server.IsLive(),
-    run: () =>
-      task.spawn(async () => {
-        const result = await refresh()
-        if (!result) return
-        const body = result.windows.map(windowLine).join("\n")
-        await dialog.AlertAsync({
-          title,
-          body: body || result.message || unavailable,
-        })
-      }),
+    title: "Provider usage",
+    slash: { name: "provider-usage" },
+    run: () => {
+      layout.OpenSettings("usage")
+      refresh()
+    },
   })
 
   composer.PickerChanged.Connect((kind) => {
     if (kind !== "model") return
     models.SetBadges([])
-    refreshPicker()
+    readPicker()
   })
-  models.Changed.Connect(refreshPicker)
-  sessions.RoutedChanged.Connect(locationChanged)
-  server.Connected.Connect(locationChanged)
+  models.Changed.Connect(readPicker)
+  sessions.RoutedChanged.Connect(routeChanged)
+  server.Connected.Connect(routeChanged)
 })

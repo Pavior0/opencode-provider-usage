@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "opencode-provider-usage",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "private": true,
-  "description": "Provider quota in the OpenCode Rune model picker",
+  "description": "OpenAI and Antigravity quotas for OpenCode Rune and TUI",
   "license": "MIT",
   "homepage": "https://github.com/Pavior0/opencode-provider-usage#readme",
   "bugs": "https://github.com/Pavior0/opencode-provider-usage/issues",
@@ -15,10 +15,11 @@
   "exports": {
     ".": "./index.ts",
     "./server": "./index.ts",
-    "./rpc": "./src/rpc.ts"
+    "./rpc": "./src/rpc.ts",
+    "./tui": "./src/tui.ts"
   },
   "scripts": {
-    "check": "bun fmt --check && tsc --noEmit && bun build rune/provider-usage/init.js --external @opencode/plugin > /dev/null",
+    "check": "bun fmt --check && tsc --noEmit && bun build rune/provider-usage/init.js --external @opencode/plugin --external @opencode/ui > /dev/null",
     "format": "bun fmt"
   },
   "peerDependencies": {

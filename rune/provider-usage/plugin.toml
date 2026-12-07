@@ -1,5 +1,5 @@
 id = "provider-usage"
 name = "Provider Usage"
-version = "0.0.1"
+version = "0.1.0"
 contract = "1.15"
-description = "Show provider quota in the model picker."
+description = "View OpenAI and Antigravity quota and manage usage queries."

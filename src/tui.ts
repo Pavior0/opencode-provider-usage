@@ -1,0 +1,109 @@
+import { Plugin } from "@opencode/plugin/tui"
+import { UsageRpc, type ProviderId } from "./rpc.js"
+
+const names = { openai: "OpenAI", "antigravity-acp": "Antigravity" }
+const sources = { opencode: "OpenCode account", codex: "Codex CLI", agy: "Antigravity CLI" }
+
+export default Plugin.define({
+  id: "opencode-provider-usage",
+  setup(ctx) {
+    const rpc = ctx.client.rpc(UsageRpc)
+    function scope() {
+      const route = ctx.ui.router.current()
+      const location =
+        route.type === "session" ? ctx.data.session.get(route.sessionID)?.location : ctx.location
+      return {
+        location: location || ctx.data.location.default(),
+        signal: AbortSignal.timeout(40_000),
+      }
+    }
+
+    ctx.keymap.layer(() => ({
+      mode: "global",
+      commands: [
+        {
+          id: "provider-usage.view",
+          title: "Provider usage",
+          palette: true,
+          slash: { name: "provider-usage" },
+          run: async () => {
+            try {
+              const { reports } = await rpc.read({}, scope())
+              const message = reports
+                .map((report) => {
+                  const header =
+                    names[report.provider] + (report.source ? ` · ${sources[report.source]}` : "")
+                  const details = report.windows.map((window) => {
+                    const filled = Math.round(window.usedPercent / 10)
+                    const bar = "■".repeat(filled) + "·".repeat(10 - filled)
+                    const label = window.group ? `${window.group} · ${window.label}` : window.label
+                    const reset = window.resetsAt
+                      ? ` · resets ${new Date(window.resetsAt).toLocaleString()}`
+                      : ""
+                    return `${label}\n${bar}  ${Math.round(window.usedPercent)}% used${reset}`
+                  })
+                  return [
+                    header,
+                    ...(details.length
+                      ? details
+                      : [
+                          report.enabled
+                            ? report.message || "Quota unavailable"
+                            : "Usage queries off",
+                        ]),
+                  ].join("\n")
+                })
+                .join("\n\n")
+              await ctx.ui.dialog.alert({ title: "Provider usage", message })
+            } catch {
+              await ctx.ui.dialog.alert({
+                title: "Provider usage",
+                message: "Could not read usage from the OpenCode server.",
+              })
+            }
+          },
+        },
+        {
+          id: "provider-usage.configure",
+          title: "Provider usage: Enable or disable queries",
+          palette: true,
+          run: async () => {
+            const provider = await ctx.ui.dialog.select<ProviderId>({
+              title: "Provider usage",
+              options: [
+                { title: names.openai, value: "openai" },
+                { title: names["antigravity-acp"], value: "antigravity-acp" },
+              ],
+            })
+            if (!provider) return
+            const enabled = await ctx.ui.dialog.select<boolean>({
+              title: names[provider],
+              options: [
+                { title: "Enable usage queries", value: true },
+                { title: "Disable usage queries", value: false },
+              ],
+            })
+            if (enabled === undefined) return
+            try {
+              const saved = await rpc.setEnabled({ provider, enabled }, scope())
+              await ctx.ui.dialog.alert({
+                title: names[provider],
+                message:
+                  enabled && !saved.enabled
+                    ? "Queries are disabled in server configuration."
+                    : saved.enabled
+                      ? "Usage queries enabled."
+                      : "Usage queries disabled.",
+              })
+            } catch {
+              await ctx.ui.dialog.alert({
+                title: names[provider],
+                message: "Could not save the preference on the server.",
+              })
+            }
+          },
+        },
+      ],
+    }))
+  },
+})

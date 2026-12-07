@@ -1,6 +1,6 @@
 <h1 align="center">Provider Usage</h1>
 
-<p align="center">Subscription quotas and reset times in OpenCode.</p>
+<p align="center">Subscription quotas and reset times for <a href="https://github.com/anomalyco/opencode-rune">OpenCode (Rune)</a> and the OpenCode TUI.</p>
 
 <p align="center">
   <a href="https://opencode.ai"><picture><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-dark-20.svg" media="(prefers-color-scheme: dark)"><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" media="(prefers-color-scheme: light)"><img src="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" alt="Works with OpenCode" height="20"></picture></a>
@@ -57,9 +57,20 @@ See [Rune's installation documentation](https://github.com/anomalyco/opencode-ru
 
 ## Usage
 
-**Rune.** Open **Settings → Provider usage** for OpenCode Go, Codex, and Antigravity limits and reset times. In a new session, **Usage Limits** below the composer shows the selected model's quota. Disable **Usage in new sessions** to hide the shortcut.
+**Rune.** Open **Settings → Provider usage** to view limits and reset times. In a new session, **Usage Limits** below the composer shows the selected model's quota. Disable **Usage in new sessions** to hide the shortcut.
 
-**TUI.** Run `/provider-usage` to view Codex and Antigravity limits.
+**TUI.** Run `/provider-usage`.
+
+### Support matrix
+
+| Quota source                  | Rune settings | Rune new session | Rune model picker | TUI |
+| ----------------------------- | ------------- | ---------------- | ----------------- | --- |
+| OpenCode Go                   | Yes           | Yes              | Built into Rune   | —   |
+| Codex via ChatGPT sign-in     | Yes           | Yes              | Yes               | Yes |
+| Codex CLI                     | Yes           | —                | —                 | Yes |
+| Google AI via Antigravity CLI | Yes           | Yes              | Yes               | Yes |
+
+New-session details and model-picker badges are available only for compatible models.
 
 <p align="center">
   <picture>

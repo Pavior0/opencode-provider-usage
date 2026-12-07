@@ -1,6 +1,6 @@
 <h1 align="center">Provider Usage</h1>
 
-<p align="center">适用于 OpenCode 的订阅额度与重置时间面板。</p>
+<p align="center">适用于 <a href="https://github.com/anomalyco/opencode-rune">OpenCode (Rune)</a> 和 OpenCode TUI 的订阅额度与重置时间面板。</p>
 
 <p align="center">
   <a href="https://opencode.ai"><picture><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-dark-20.svg" media="(prefers-color-scheme: dark)"><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" media="(prefers-color-scheme: light)"><img src="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" alt="Works with OpenCode" height="20"></picture></a>
@@ -55,9 +55,20 @@ opencode plugin add https://github.com/Pavior0/opencode-provider-usage.git
 
 ## 使用
 
-**Rune。** 在 **Settings → Provider usage** 查看 OpenCode Go、Codex 和 Antigravity 的用量与重置时间。新会话输入框下方的 **Usage Limits** 显示当前模型的额度详情；可通过 **Usage in new sessions** 隐藏此入口。
+**Rune。** 在 **Settings → Provider usage** 查看用量与重置时间。新会话输入框下方的 **Usage Limits** 显示当前模型的额度详情；可通过 **Usage in new sessions** 隐藏此入口。
 
-**TUI。** 运行 `/provider-usage` 查看 Codex 和 Antigravity 的额度。
+**TUI。** 运行 `/provider-usage`。
+
+### 支持矩阵
+
+| 额度来源                     | Rune 设置页 | Rune 新会话 | Rune 模型选择器 | TUI  |
+| ---------------------------- | ----------- | ----------- | --------------- | ---- |
+| OpenCode Go                  | 支持        | 支持        | Rune 内置       | —    |
+| Codex（ChatGPT 登录）        | 支持        | 支持        | 支持            | 支持 |
+| Codex CLI                    | 支持        | —           | —               | 支持 |
+| Google AI（Antigravity CLI） | 支持        | 支持        | 支持            | 支持 |
+
+新会话的额度详情和模型选择器的用量标记仅适用于兼容模型。
 
 <p align="center">
   <picture>

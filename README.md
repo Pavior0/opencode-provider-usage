@@ -1,7 +1,6 @@
 <h1 align="center">Provider Usage</h1>
 
-<p align="center">See Codex and Google Antigravity usage limits in <a href="https://github.com/anomalyco/opencode-rune">OpenCode (Rune)</a> and the OpenCode TUI.<br>
-  Track ChatGPT subscription quota, rate limits, and reset times.</p>
+<p align="center">Subscription quotas and reset times in OpenCode.</p>
 
 <p align="center">
   <a href="https://opencode.ai"><picture><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-dark-20.svg" media="(prefers-color-scheme: dark)"><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" media="(prefers-color-scheme: light)"><img src="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" alt="Works with OpenCode" height="20"></picture></a>
@@ -11,38 +10,74 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
-## What it shows
+<p align="center">
+  <picture>
+    <source srcset="docs/assets/new-session-usage-dark.png" media="(prefers-color-scheme: dark)">
+    <source srcset="docs/assets/new-session-usage-light.png" media="(prefers-color-scheme: light)">
+    <img src="docs/assets/new-session-usage-light.png" alt="OpenCode Rune new session showing quota for the selected model" width="100%">
+  </picture>
+  <br>
+  <sub>Usage details in a new session · Example data</sub>
+</p>
 
-- **Rune**: Open **Settings → Provider usage** or run `/provider-usage` for per-window bars, percentages, reset times, and a switch per provider. The model picker also shows compatible account quotas beside the models.
-- **OpenCode Go** (Rune): Shows the 5-hour, weekly and monthly windows for the active OpenCode Console workspace. It uses the same OpenCode usage endpoint and login as the built-in Usage dialog. No separate sign-in is required.
-- **OpenCode TUI**: Run `/provider-usage` or choose **Provider usage** from the command palette. **Provider usage: Enable or disable queries** changes the same server-side preferences as Rune.
-- **OpenAI**: Automatically uses OpenCode's active native Codex OAuth connection when available. Otherwise it reads the signed-in Codex CLI account over the official app-server protocol. A configured `codex.path` or `CODEX_BIN` selects the CLI account for the usage page. The CLI account may differ from OpenCode's, so its quota is not attached to OpenAI model rows. ChatGPT token sharing and API-key billing are separate from Codex subscription quota.
-- **Antigravity**: Detects `agy` and uses its signed-in Google account via `agy usage --json` (1.5.22+). Gemini and Claude/GPT have separate pools. The usage plugin works without the Antigravity ACP plugin; it only annotates model rows when that provider is present.
+## Installation
 
-## Install
+Requires OpenCode V2 with `@opencode/plugin` 2.4.3 or later. The Rune window plugin requires plugin contract 1.15 or later.
 
-Requires OpenCode V2 with `@opencode/plugin` 2.4.3 or newer. Rune requires plugin contract 1.15 or newer.
+### Install with an agent
 
-On the machine running the OpenCode server:
+Paste the following into a coding agent:
+
+```text
+Install Provider Usage using https://github.com/Pavior0/opencode-provider-usage#installation-steps. Follow the steps for my client and server, and preserve my existing configuration.
+```
+
+### Installation steps
+
+**OpenCode server.** Run this on the server host as the user that runs OpenCode:
 
 ```sh
 opencode plugin add https://github.com/Pavior0/opencode-provider-usage.git
 ```
 
-The V2 TUI loads the package's TUI entry from the server plugin installation. For Rune, also clone the repository on the machine running Rune and load the window plugin:
+This completes the TUI installation. For Rune, install the window plugin on the client machine as well:
 
-```sh
-git clone https://github.com/Pavior0/opencode-provider-usage.git
-opencode-desktop --live --plugin-dir ./opencode-provider-usage/rune/provider-usage
-```
+1. Locate the Rune data directory containing `opencode.sqlite`. Stable and Beta use `rune-opencode.stable` and `rune-opencode.beta`, respectively. On a fresh Rune installation, launch the app once to create the directory.
 
-On macOS, the Rune executable is inside the app bundle at `Contents/MacOS/opencode-desktop`. For persistent installation, copy the entire `rune/provider-usage` folder to [Rune's installed plugins directory](https://github.com/anomalyco/opencode-rune/blob/dev/crates/opencode-plugin-spec/docs/writing-a-plugin.md).
+   | Platform | Dev data directory                                                          |
+   | -------- | --------------------------------------------------------------------------- |
+   | macOS    | `~/Library/Application Support/rune-opencode`                               |
+   | Windows  | `%APPDATA%\rune-opencode`                                                   |
+   | Linux    | `$XDG_DATA_HOME/rune-opencode` (defaults to `~/.local/share/rune-opencode`) |
+
+2. Clone or download this repository. Copy the entire `rune/provider-usage` directory to `<Rune data directory>/plugins/provider-usage`, with `plugin.toml` at the root of the copied directory. Preserve local modifications when updating an existing installation.
+3. Reopen Rune and select **Enable** at the approval prompt. To update an installed plugin, use **Settings → Extensions → Plugins → Provider Usage → Reload**.
+
+See [Rune's installation documentation](https://github.com/anomalyco/opencode-rune/blob/dev/crates/opencode-plugin-spec/docs/writing-a-plugin.md#8-run-and-install-it).
+
+## Usage
+
+**Rune.** Open **Settings → Provider usage** for OpenCode Go, Codex, and Antigravity limits and reset times. In a new session, **Usage Limits** below the composer shows the selected model's quota. Disable **Usage in new sessions** to hide the shortcut.
+
+**TUI.** Run `/provider-usage` to view Codex and Antigravity limits.
+
+<p align="center">
+  <picture>
+    <source srcset="docs/assets/provider-usage-settings-dark.png" media="(prefers-color-scheme: dark)">
+    <source srcset="docs/assets/provider-usage-settings-light.png" media="(prefers-color-scheme: light)">
+    <img src="docs/assets/provider-usage-settings-light.png" alt="Rune settings with OpenCode Go, OpenAI, and Antigravity quota windows" width="100%">
+  </picture>
+  <br>
+  <sub>Provider usage settings · Example data</sub>
+</p>
 
 ## Configure the server
 
-On this machine, open **Settings → Provider usage**, then click **Edit** beside the executable. Enter an absolute path. Clear it to return to the server default. The override is saved in the local OpenCode configuration directory and also applies to the TUI.
+Under **OpenAI → Usage source**, select **Automatic**, **ChatGPT account**, or **Codex CLI**. Automatic uses the ChatGPT login in OpenCode when available and otherwise uses Codex CLI.
 
-For a remote server, set the plugin’s `options` in `opencode.json(c)`. See [the example](examples/opencode.jsonc).
+For a local server, set an absolute path to the Codex or Antigravity executable in **Settings → Provider usage**. Clear the path to restore automatic detection.
+
+For a remote server, configure the plugin in `opencode.json(c)`. See the [example configuration](examples/opencode.jsonc).
 
 | Option                | Default | Meaning                                                            |
 | --------------------- | ------- | ------------------------------------------------------------------ |
@@ -50,10 +85,6 @@ For a remote server, set the plugin’s `options` in `opencode.json(c)`. See [th
 | `antigravity.path`    | Auto    | Antigravity executable path. Overrides `AGY_BIN`.                  |
 | `codex.enabled`       | `true`  | Set to `false` to disable OpenAI quota queries at the server.      |
 | `antigravity.enabled` | `true`  | Set to `false` to disable Antigravity quota queries at the server. |
-
-The settings and TUI switches persist per OpenCode server. A provider that is disabled in server configuration cannot be enabled from a client. There is no polling; usage is queried when you open the page or picker or run the command. CLI results are reused for 30 seconds. Commands run under the server user's login; the plugin sends no prompts, reads no CLI credential files, and returns no tokens to clients.
-
-The quota probes follow [Codex](https://github.com/openai/codex/tree/main/codex-rs/app-server-protocol) and [T3 Code](https://github.com/pingdotgg/t3code). The Rune quota panels follow [OpenCode Console](https://opencode.ai/console) → Billing → Go usage, using Rune’s theme colors.
 
 ## Development
 

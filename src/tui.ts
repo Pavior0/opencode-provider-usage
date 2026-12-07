@@ -2,7 +2,7 @@ import { Plugin } from "@opencode/plugin/tui"
 import { UsageRpc, type ProviderId } from "./rpc.js"
 
 const names = { openai: "OpenAI", "antigravity-acp": "Antigravity" }
-const sources = { opencode: "OpenCode account", codex: "Codex CLI", agy: "Antigravity CLI" }
+const sources = { opencode: "ChatGPT account", codex: "Codex CLI", agy: "Antigravity CLI" }
 
 export default Plugin.define({
   id: "opencode-provider-usage",

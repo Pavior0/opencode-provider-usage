@@ -3,6 +3,8 @@ import { Schema } from "effect"
 
 export const ProviderId = Schema.Literals(["openai", "antigravity-acp"])
 export type ProviderId = typeof ProviderId.Type
+export const OpenAISource = Schema.Literals(["auto", "chatgpt", "codex"])
+export type OpenAISource = typeof OpenAISource.Type
 
 const Window = Schema.Struct({
   label: Schema.String,
@@ -25,6 +27,7 @@ const Report = Schema.Struct({
   configurable: Schema.Boolean,
   executable: Schema.optionalKey(Schema.String),
   pathOverride: Schema.optionalKey(Schema.String),
+  openaiSource: Schema.optionalKey(OpenAISource),
   ...Usage.fields,
 })
 
@@ -36,6 +39,7 @@ export const UsageRpc = Rpc.define({
         Schema.Struct({
           providers: Schema.optionalKey(Schema.Array(ProviderId)),
           picker: Schema.optionalKey(Schema.Boolean),
+          fresh: Schema.optionalKey(Schema.Boolean),
         }),
       ),
       output: Schema.toStandardSchemaV1(
@@ -54,6 +58,10 @@ export const UsageRpc = Rpc.define({
         Schema.Struct({ provider: ProviderId, enabled: Schema.Boolean }),
       ),
       output: Schema.toStandardSchemaV1(Schema.Struct({ enabled: Schema.Boolean })),
+    },
+    setOpenAISource: {
+      input: Schema.toStandardSchemaV1(Schema.Struct({ source: OpenAISource })),
+      output: Schema.toStandardSchemaV1(Schema.Struct({ source: OpenAISource })),
     },
   },
   events: {},

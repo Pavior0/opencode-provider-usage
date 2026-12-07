@@ -1,6 +1,6 @@
 <h1 align="center">Provider Usage</h1>
 
-<p align="center">在 OpenCode (Rune) 和 TUI 查看 Codex、ChatGPT 订阅及 Google Antigravity 的用量和重置时间。</p>
+<p align="center">适用于 OpenCode 的订阅额度与重置时间面板。</p>
 
 <p align="center">
   <a href="https://opencode.ai"><picture><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-dark-20.svg" media="(prefers-color-scheme: dark)"><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" media="(prefers-color-scheme: light)"><img src="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" alt="Works with OpenCode" height="20"></picture></a>
@@ -8,34 +8,74 @@
 
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-在 **Rune → 设置 → Provider usage** 查看 OpenCode Go、OpenAI 和 Antigravity 的订阅额度。每个额度窗口都有进度条、已用百分比和重置时间。**OpenCode TUI** 可输入 `/provider-usage`，或从命令面板查看 OpenAI 和 Antigravity。
-
-- **OpenCode Go**：复用内置用量窗口的服务端接口和当前 Console 登录，显示 5 小时、周、月三个窗口，无需另行登录。
-- **OpenAI**：优先读取 OpenCode 当前使用的 Codex OAuth 连接。没有兼容的连接时，通过官方 Codex app-server 查询服务端已登录的 Codex CLI 账号。配置 `codex.path` 或 `CODEX_BIN` 会直接选用 CLI 账号。CLI 额度会标明来源，不会冒充 OpenCode 模型额度。ChatGPT token sharing 与 API key 有各自独立的计费。
-- **Antigravity**：自动找 `agy`，用 `agy usage --json` 读取 Google 登录对应的额度（需要 1.5.22+）。Gemini 和 Claude/GPT 分开显示；查询不依赖 Antigravity ACP 插件。
+<p align="center">
+  <picture>
+    <source srcset="docs/assets/new-session-usage-dark.png" media="(prefers-color-scheme: dark)">
+    <source srcset="docs/assets/new-session-usage-light.png" media="(prefers-color-scheme: light)">
+    <img src="docs/assets/new-session-usage-light.png" alt="Rune 新会话的输入框下显示所选模型的额度" width="100%">
+  </picture>
+  <br>
+  <sub>新会话中的用量详情 · 示例数据</sub>
+</p>
 
 ## 安装
 
-服务端需要 OpenCode V2 和 `@opencode/plugin` 2.4.3+。用 CLI 安装：
+要求 OpenCode V2（`@opencode/plugin` 2.4.3 或更高版本）。Rune 窗口插件要求插件契约 1.15 或更高版本。
+
+### 使用 Agent 安装
+
+将以下指令复制到编程 Agent：
+
+```text
+按照 https://github.com/Pavior0/opencode-provider-usage/blob/main/README.zh-CN.md#安装步骤 安装 Provider Usage，根据当前客户端和服务端位置选择相应步骤，并保留现有配置。
+```
+
+### 安装步骤
+
+**OpenCode 服务端。** 在服务端所在主机上，以运行服务端的用户身份执行：
 
 ```sh
 opencode plugin add https://github.com/Pavior0/opencode-provider-usage.git
 ```
 
-V2 TUI 会加载该包的 TUI 入口。Rune 另需插件契约 1.15+，在 Rune 所在机器上运行：
+使用 TUI 时，安装至此完成。使用 Rune 时，还需在客户端安装窗口插件：
 
-```sh
-git clone https://github.com/Pavior0/opencode-provider-usage.git
-opencode-desktop --live --plugin-dir ./opencode-provider-usage/rune/provider-usage
-```
+1. 确认 Rune 数据目录，即包含 `opencode.sqlite` 的目录。Stable 和 Beta 分别使用 `rune-opencode.stable` 和 `rune-opencode.beta`。首次安装 Rune 时，先启动一次以创建数据目录。
 
-macOS 可执行文件在 Rune 的 app bundle 内：`Contents/MacOS/opencode-desktop`。也可以将整个 `rune/provider-usage` 目录放进 [Rune 的插件目录](https://github.com/anomalyco/opencode-rune/blob/dev/crates/opencode-plugin-spec/docs/writing-a-plugin.md) 持久加载。
+   | 平台    | Dev 数据目录                                                          |
+   | ------- | --------------------------------------------------------------------- |
+   | macOS   | `~/Library/Application Support/rune-opencode`                         |
+   | Windows | `%APPDATA%\rune-opencode`                                             |
+   | Linux   | `$XDG_DATA_HOME/rune-opencode`（默认 `~/.local/share/rune-opencode`） |
+
+2. 克隆或下载本仓库，将 `rune/provider-usage` 整个目录复制到 `<Rune 数据目录>/plugins/provider-usage`。确认 `plugin.toml` 位于目标目录的根部。更新前保留已有的本地修改。
+3. 重新打开 Rune，在授权提示中选择 **Enable**。更新已安装的插件时，可在 **Settings → Extensions → Plugins → Provider Usage → Reload** 重新加载。
+
+参见 [Rune 插件安装文档](https://github.com/anomalyco/opencode-rune/blob/dev/crates/opencode-plugin-spec/docs/writing-a-plugin.md#8-run-and-install-it)。
+
+## 使用
+
+**Rune。** 在 **Settings → Provider usage** 查看 OpenCode Go、Codex 和 Antigravity 的用量与重置时间。新会话输入框下方的 **Usage Limits** 显示当前模型的额度详情；可通过 **Usage in new sessions** 隐藏此入口。
+
+**TUI。** 运行 `/provider-usage` 查看 Codex 和 Antigravity 的额度。
+
+<p align="center">
+  <picture>
+    <source srcset="docs/assets/provider-usage-settings-dark.png" media="(prefers-color-scheme: dark)">
+    <source srcset="docs/assets/provider-usage-settings-light.png" media="(prefers-color-scheme: light)">
+    <img src="docs/assets/provider-usage-settings-light.png" alt="Rune 设置页显示 OpenCode Go、OpenAI 和 Antigravity 的额度" width="100%">
+  </picture>
+  <br>
+  <sub>Provider usage 设置页 · 示例数据</sub>
+</p>
 
 ## 配置
 
-本机 Rune 可在 **设置 → Provider usage → Codex executable / Antigravity executable → Edit** 输入绝对路径。清空后恢复服务端默认。路径保存在 OpenCode 服务端机器的本地配置目录下，TUI 同样生效。
+在 **OpenAI → Usage source** 中可选择 **Automatic**、**ChatGPT account** 或 **Codex CLI**。自动模式优先使用 OpenCode 中的 ChatGPT 登录，其次使用 Codex CLI。
 
-远程服务端可在 `opencode.json(c)` 设置插件选项，见 [示例](examples/opencode.jsonc)：
+在 **Settings → Provider usage** 中，可为本地服务端设置 Codex 或 Antigravity 可执行文件的绝对路径。清空该值可恢复自动检测。
+
+远程服务端通过 `opencode.json(c)` 配置。参见[配置示例](examples/opencode.jsonc)。
 
 | 选项                  | 默认   | 用途                                           |
 | --------------------- | ------ | ---------------------------------------------- |
@@ -44,13 +84,13 @@ macOS 可执行文件在 Rune 的 app bundle 内：`Contents/MacOS/opencode-desk
 | `codex.enabled`       | `true` | 设为 `false` 停止 OpenAI 用量查询。            |
 | `antigravity.enabled` | `true` | 设为 `false` 停止 Antigravity 用量查询。       |
 
-Rune 页面和 TUI 的 **Provider usage: Enable or disable queries** 都可以改开关，修改保存在 OpenCode 服务端。配置文件硬关闭的 provider 无法从客户端重新打开。插件只在打开相关 UI 或执行命令时查询，不持续轮询；CLI 查询结果复用 30 秒。
-
 ## 开发
 
 ```sh
 bun install
 bun run check
 ```
+
+## 许可证
 
 MIT，见 [LICENSE](LICENSE)。

@@ -1,6 +1,6 @@
 import { define } from "@opencode/plugin/effect/plugin"
 import { Cache, Effect, Schema } from "effect"
-import { UsageRpc, type ProviderId, type Usage } from "../rpc.js"
+import { UsageRpc, type OpenAISource, type ProviderId, type Usage } from "../rpc.js"
 import { readAntigravityUsage } from "./antigravity.js"
 import { readCodexUsage } from "./codex.js"
 import { readOpenAIUsage } from "./openai.js"
@@ -34,6 +34,10 @@ export const Plugin = define({
       "antigravity-acp": (options.antigravity?.enabled ?? options.antigravityEnabled) !== false,
     }
     const key = (provider: ProviderId) => `enabled:${provider}`
+    const openaiSourceKey = "openai:source"
+    const getOpenAISource = Effect.map(ctx.storage.get(openaiSourceKey), (source): OpenAISource =>
+      source === "chatgpt" || source === "codex" ? source : "auto",
+    )
     const codex = yield* Cache.make({
       capacity: 4,
       timeToLive: "30 seconds",
@@ -49,7 +53,10 @@ export const Plugin = define({
       provider: ProviderId,
       picker: boolean,
       executable?: string,
+      fresh = false,
+      source: OpenAISource = "auto",
     ): Effect.Effect<Usage> => {
+      const read = fresh ? Cache.refresh : Cache.get
       if (provider === "antigravity-acp") {
         const method = process.env.ANTIGRAVITY_ACP_AUTH_METHOD?.trim()
         const apiUsage =
@@ -57,14 +64,22 @@ export const Plugin = define({
           method === "gemini-api-key" ||
           (!method && Boolean(process.env.GEMINI_API_KEY?.trim()))
         if (picker && apiUsage) return Effect.succeed({ windows: [] })
-        return Cache.get(agy, executable || "").pipe(
+        return read(agy, executable || "").pipe(
           Effect.map((usage) => ({ ...usage, source: "agy" })),
         )
       }
-      const cli = picker ? Effect.succeed({ windows: [] }) : Cache.get(codex, executable || "")
-      if (executable) return cli
+      const cli = picker ? Effect.succeed({ windows: [] }) : read(codex, executable || "")
+      if (source === "codex") return cli
       return readOpenAIUsage(ctx).pipe(
-        Effect.flatMap((usage) => (usage ? Effect.succeed(usage) : cli)),
+        Effect.flatMap((usage) => {
+          if (usage) return Effect.succeed(usage)
+          if (source === "auto") return cli
+          return Effect.succeed({
+            source: "opencode",
+            windows: [],
+            message: "Sign in to ChatGPT in OpenCode to read this account’s usage.",
+          } satisfies Usage)
+        }),
       )
     }
 
@@ -76,8 +91,8 @@ export const Plugin = define({
         openai: () =>
           Effect.gen(function* () {
             if (!(yield* enabled("openai"))) return { windows: [] }
-            const override = yield* readPathOverride("openai")
-            return yield* readUsage("openai", true, override ?? paths.openai)
+            const source = yield* getOpenAISource
+            return yield* readUsage("openai", true, undefined, false, source)
           }),
         read: (input) =>
           Effect.gen(function* () {
@@ -92,8 +107,15 @@ export const Plugin = define({
                   const active = yield* enabled(provider)
                   const pathOverride = yield* readPathOverride(provider)
                   const executable = pathOverride ?? paths[provider]
+                  const source = provider === "openai" ? yield* getOpenAISource : undefined
                   const usage = active
-                    ? yield* readUsage(provider, input.picker === true, executable)
+                    ? yield* readUsage(
+                        provider,
+                        input.picker === true,
+                        executable,
+                        input.fresh,
+                        source,
+                      )
                     : { windows: [] }
                   return {
                     ...usage,
@@ -102,6 +124,7 @@ export const Plugin = define({
                     configurable,
                     ...(executable ? { executable } : {}),
                     ...(pathOverride ? { pathOverride } : {}),
+                    ...(source ? { openaiSource: source } : {}),
                   }
                 }),
               { concurrency: "unbounded" },
@@ -114,6 +137,8 @@ export const Plugin = define({
             yield* ctx.storage.set(key(provider), enabled)
             return { enabled }
           }),
+        setOpenAISource: ({ source }) =>
+          Effect.as(ctx.storage.set(openaiSourceKey, source), { source }),
       })
       .pipe(Effect.orDie)
   }),

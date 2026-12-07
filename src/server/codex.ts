@@ -98,7 +98,7 @@ export const readCodexUsage = Effect.fn("ProviderUsage.codex")(
         windows: [],
         message: path
           ? "The configured Codex executable was not found."
-          : "Install Codex and run codex login, or connect a Codex account in OpenCode.",
+          : "Install Codex and run codex login on the OpenCode server.",
       } satisfies Usage
     }
     return yield* Effect.tryPromise(async (signal): Promise<Usage> => {

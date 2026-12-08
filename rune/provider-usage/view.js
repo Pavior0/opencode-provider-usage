@@ -114,7 +114,7 @@ function quotaLayout(windows) {
   )
 }
 
-function quota(layout, report, loading, now) {
+function quota(layout, report, loading, now, credits) {
   const rows = []
   if (loading) {
     for (const [index, grouped] of layout.entries()) {
@@ -127,10 +127,10 @@ function quota(layout, report, loading, now) {
       }
       rows.push(
         ui.col({ key: "window-" + index, w: "full", gap: meterGap }, [
-          ui.row({ w: "full", h: meterHeaderHeight, align: "center", justify: "between" }, [
+          ui.row({ w: "full", h: meterHeaderHeight, align: "center" }, [
             ui.box({ w: 112, h: 8, radius: 3, fill: "surface-3" }),
-            ui.box({ w: 84, h: 8, radius: 3, fill: "surface-3" }),
           ]),
+          ...(credits ? [ui.box({ w: 156, h: 8, radius: 3, fill: "surface-3" })] : []),
           ui.box({ w: "full", h: meterTrackHeight, radius: 2, fill: "surface-3" }),
         ]),
       )
@@ -219,9 +219,10 @@ function providerHeading(section, open, switchState, toggleSection) {
 }
 
 function page(state, now, editPath, preferences) {
-  const visibleSections = state.reports?.some((report) => report.provider === "qoder")
-    ? sections
-    : sections.filter((section) => section.id !== "qoder")
+  const busy = state.phase === "idle" || state.phase === "saving" || state.phase === "loading"
+  const visibleSections = sections.filter(
+    ({ id }) => id === "opencode-go" || state.providers?.includes(id),
+  )
   return ui.col({ w: "full", gap: 24 }, [
     ui.settingsList({ key: "usage-display" }, [
       ui.settingsRow(
@@ -237,6 +238,9 @@ function page(state, now, editPath, preferences) {
         }),
       ),
     ]),
+    ...(!state.providers && busy
+      ? [ui.text("Checking configured providers…", { size: 13, color: "text-muted" })]
+      : []),
     ...visibleSections.map((section) => {
       const { id, title } = section
       const go = id === "opencode-go"
@@ -246,8 +250,7 @@ function page(state, now, editPath, preferences) {
           ? state.go && { ...state.go, enabled: true }
           : { enabled: false }
         : state.reports?.find((item) => item.provider === id)
-      const loading = !report && (state.phase === "idle" || state.phase === "loading")
-      const busy = state.phase === "saving" || state.phase === "loading"
+      const loading = !report && busy
       const open = !preferences.collapsed[id]
       const switchState = {
         enabled: go ? preferences.go : !!report?.enabled,
@@ -261,7 +264,13 @@ function page(state, now, editPath, preferences) {
         providerHeading(section, open, switchState, () => preferences.toggleSection(id)),
         ...(open
           ? [
-              quota(preferences.quotaLayout?.[id] ?? section.layout, report, loading, now),
+              quota(
+                preferences.quotaLayout?.[id] ?? section.layout,
+                report,
+                loading,
+                now,
+                id === "qoder",
+              ),
               ...(!go
                 ? [
                     ui.box({ w: "full", minH: 15 }, [

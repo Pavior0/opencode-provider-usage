@@ -89,9 +89,10 @@ module.exports = plugin.defineWindow((ctx) => {
     const location = scope()
     if (state.key === location.key && (state.phase === "loading" || state.phase === "saving"))
       return
-    const request = {
+    let request = {
       phase: change ? "saving" : "loading",
       key: location.key,
+      providers: state.key === location.key ? state.providers : undefined,
       reports: state.key === location.key ? state.reports : undefined,
       pathDirectory: state.key === location.key ? state.pathDirectory : undefined,
       go: state.key === location.key ? state.go : undefined,
@@ -100,6 +101,7 @@ module.exports = plugin.defineWindow((ctx) => {
     task.spawn(async () => {
       let reports = request.reports
       let go = request.go
+      const isCurrent = () => state === request && scope().key === location.key
       try {
         if (change) {
           const saved =
@@ -126,19 +128,29 @@ module.exports = plugin.defineWindow((ctx) => {
             models.SetBadges([])
           }
         }
+        const pendingGo = !goEnabled.Get()
+          ? undefined
+          : change && go
+            ? go
+            : readGo(location).catch(() => ({ message: "Could not read OpenCode Go usage." }))
+        const catalog = await rpc(location, "list", {}).catch(() => undefined)
+        if (!isCurrent()) return
+        if (catalog) {
+          reports = reports?.filter((report) => catalog.providers.includes(report.provider))
+          request = { ...request, providers: catalog.providers, reports }
+          set(request)
+        }
         const [result, nextGo] = await Promise.all([
-          rpc(location, "read", {}).catch(() => undefined),
-          !goEnabled.Get()
-            ? undefined
-            : change && go
-              ? go
-              : readGo(location).catch(() => ({ message: "Could not read OpenCode Go usage." })),
+          rpc(location, "read", catalog ? { providers: catalog.providers } : {}).catch(
+            () => undefined,
+          ),
+          pendingGo,
         ])
         go = nextGo
         if (!result) throw new Error("Could not read provider usage.")
-        if (state === request && scope().key === location.key) {
+        if (isCurrent()) {
           const layouts = quotaLayouts.Get()
-          const layoutKey = location.server || "local"
+          const layoutKey = location.key
           const nextLayout = { ...layouts[layoutKey] }
           for (const report of result.reports) {
             if (report.windows.length)
@@ -149,16 +161,18 @@ module.exports = plugin.defineWindow((ctx) => {
           set({
             phase: "ready",
             key: location.key,
+            providers: result.reports.map((report) => report.provider),
             reports: result.reports,
             pathDirectory: result.pathDirectory,
             go,
           })
         }
       } catch {
-        if (state === request && scope().key === location.key) {
+        if (isCurrent()) {
           set({
             phase: "failed",
             key: location.key,
+            providers: request.providers,
             reports,
             pathDirectory: request.pathDirectory,
             go,
@@ -425,7 +439,7 @@ module.exports = plugin.defineWindow((ctx) => {
       const local = app.Platform !== "web" && servers.Endpoint()?.sameMachine === true
       const go = goEnabled.Get()
       const showDraft = showDraftUsage.Get()
-      const quotaLayout = quotaLayouts.Get()[servers.Current() || "local"]
+      const quotaLayout = quotaLayouts.Get()[key]
       const entry = props?.target
       const reveal = entry === "openai-usage-source" ? "openai" : entry?.replace(/-path$/, "")
       const collapsed = collapsedSections.Get()
@@ -511,7 +525,7 @@ module.exports = plugin.defineWindow((ctx) => {
     const location = scope()
     if (event.directory && event.directory !== location.directory) return
     invalidateDrafts(event.serverId)
-    if (state.key === location.key) set({ phase: "idle" })
+    if (state.key === location.key && state.phase !== "saving") set({ ...state, phase: "idle" })
     routeChanged()
   })
   server.OnEvent("credential.", { server: "*" }).Connect((event) => {

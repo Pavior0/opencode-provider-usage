@@ -85,6 +85,8 @@ New-session details and model-picker badges are available only for compatible mo
 
 ## Configure the server
 
+Usage is queried on demand for supported providers available in the current OpenCode location.
+
 Under **OpenAI → Usage source**, select **Automatic**, **ChatGPT account**, or **Codex CLI**. Automatic uses the ChatGPT login in OpenCode when available and otherwise uses Codex CLI.
 
 For a local server, set an absolute path to the Codex, Antigravity, or Qoder executable in **Settings → Provider usage**. Clear the path to restore automatic detection.

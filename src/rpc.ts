@@ -43,7 +43,12 @@ export const UsageRpc = Rpc.define({
   methods: {
     list: {
       input: Schema.toStandardSchemaV1(Schema.Struct({})),
-      output: Schema.toStandardSchemaV1(Schema.Struct({ providers: Schema.Array(ProviderId) })),
+      output: Schema.toStandardSchemaV1(
+        Schema.Struct({
+          providers: Schema.Array(ProviderId),
+          go: Schema.optionalKey(Schema.Boolean),
+        }),
+      ),
     },
     read: {
       input: Schema.toStandardSchemaV1(

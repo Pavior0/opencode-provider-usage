@@ -63,7 +63,10 @@ export default Plugin.define({
                   ].join("\n")
                 })
                 .join("\n\n")
-              await ctx.ui.dialog.alert({ title: "Provider usage", message })
+              await ctx.ui.dialog.alert({
+                title: "Provider usage",
+                message: message || "No supported providers are available.",
+              })
             } catch {
               await ctx.ui.dialog.alert({
                 title: "Provider usage",
@@ -77,12 +80,23 @@ export default Plugin.define({
           title: "Provider usage: Enable or disable queries",
           palette: true,
           run: async () => {
-            const { providers } = await rpc.list({}, scope()).catch(() => ({
-              providers: ["openai", "antigravity-acp"] satisfies ProviderId[],
-            }))
+            const location = scope()
+            const catalog = await rpc.list({}, location).catch(() => undefined)
+            if (!catalog?.providers.length) {
+              await ctx.ui.dialog.alert({
+                title: "Provider usage",
+                message: catalog
+                  ? "No supported providers are available."
+                  : "Could not read providers from the OpenCode server.",
+              })
+              return
+            }
             const provider = await ctx.ui.dialog.select<ProviderId>({
               title: "Provider usage",
-              options: providers.map((provider) => ({ title: names[provider], value: provider })),
+              options: catalog.providers.map((provider) => ({
+                title: names[provider],
+                value: provider,
+              })),
             })
             if (!provider) return
             const enabled = await ctx.ui.dialog.select<boolean>({
@@ -94,7 +108,13 @@ export default Plugin.define({
             })
             if (enabled === undefined) return
             try {
-              const saved = await rpc.setEnabled({ provider, enabled }, scope())
+              const saved = await rpc.setEnabled(
+                { provider, enabled },
+                {
+                  ...location,
+                  signal: AbortSignal.timeout(40_000),
+                },
+              )
               await ctx.ui.dialog.alert({
                 title: names[provider],
                 message:

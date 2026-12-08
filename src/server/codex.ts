@@ -3,6 +3,7 @@ import { createInterface } from "node:readline"
 import { Effect, Schema } from "effect"
 import type { Usage } from "../rpc.js"
 import { findExecutable } from "./executable.js"
+import { quotaWindow } from "./quota-window.js"
 
 const account = Schema.Struct({
   account: Schema.NullOr(Schema.Struct({ type: Schema.String })),
@@ -79,14 +80,6 @@ function windows(response: typeof rateLimits.Type): Usage["windows"] {
     )
   }
   return result
-}
-
-export function quotaWindow(label: string, percent: number, resetsAt?: number | null) {
-  return {
-    label,
-    usedPercent: Math.min(100, Math.max(0, percent)),
-    ...(resetsAt && resetsAt > 0 ? { resetsAt: resetsAt * 1000 } : {}),
-  }
 }
 
 export const readCodexUsage = Effect.fn("ProviderUsage.codex")(

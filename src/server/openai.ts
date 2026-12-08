@@ -2,7 +2,7 @@ import { Provider } from "@opencode/plugin/effect"
 import type { Context } from "@opencode/plugin/effect/plugin"
 import { Effect, Schema } from "effect"
 import type { Usage } from "../rpc.js"
-import { quotaWindow } from "./codex.js"
+import { quotaWindow } from "./quota-window.js"
 
 const codexOrigin = "https://chatgpt.com/backend-api"
 const window = Schema.Struct({

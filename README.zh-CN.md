@@ -83,6 +83,8 @@ opencode plugin add https://github.com/Pavior0/opencode-provider-usage.git
 
 ## 配置
 
+插件只对当前 OpenCode 工作区中可用的受支持 provider 按需查询用量。
+
 在 **OpenAI → Usage source** 中可选择 **Automatic**、**ChatGPT account** 或 **Codex CLI**。自动模式优先使用 OpenCode 中的 ChatGPT 登录，其次使用 Codex CLI。
 
 在 **Settings → Provider usage** 中，可为本地服务端设置 Codex、Antigravity 或 Qoder 可执行文件的绝对路径。清空该值可恢复自动检测。

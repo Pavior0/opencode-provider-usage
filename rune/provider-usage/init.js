@@ -4,7 +4,6 @@ const paths = require("./path")
 const ui = require("@opencode/ui")
 
 const draftFreshForMs = 30_000
-const builtInDraftProviders = ["openai", "antigravity-acp", "opencode-go"]
 
 module.exports = plugin.defineWindow((ctx) => {
   const composer = ctx.GetService("Composer")
@@ -128,23 +127,27 @@ module.exports = plugin.defineWindow((ctx) => {
             models.SetBadges([])
           }
         }
-        const pendingGo = !goEnabled.Get()
-          ? undefined
-          : change && go
-            ? go
-            : readGo(location).catch(() => ({ message: "Could not read OpenCode Go usage." }))
         const catalog = await rpc(location, "list", {}).catch(() => undefined)
         if (!isCurrent()) return
+        const goAvailable = catalog?.go === true
         if (catalog) {
           reports = reports?.filter((report) => catalog.providers.includes(report.provider))
-          request = { ...request, providers: catalog.providers, reports }
+          request = {
+            ...request,
+            providers: [...catalog.providers, ...(goAvailable ? ["opencode-go"] : [])],
+            reports,
+          }
           set(request)
         }
         const [result, nextGo] = await Promise.all([
           rpc(location, "read", catalog ? { providers: catalog.providers } : {}).catch(
             () => undefined,
           ),
-          pendingGo,
+          !goAvailable || !goEnabled.Get()
+            ? undefined
+            : change && go
+              ? go
+              : readGo(location).catch(() => ({ message: "Could not read OpenCode Go usage." })),
         ])
         go = nextGo
         if (!result) throw new Error("Could not read provider usage.")
@@ -161,7 +164,10 @@ module.exports = plugin.defineWindow((ctx) => {
           set({
             phase: "ready",
             key: location.key,
-            providers: result.reports.map((report) => report.provider),
+            providers: [
+              ...result.reports.map((report) => report.provider),
+              ...(goAvailable ? ["opencode-go"] : []),
+            ],
             reports: result.reports,
             pathDirectory: result.pathDirectory,
             go,
@@ -368,19 +374,14 @@ module.exports = plugin.defineWindow((ctx) => {
       if (!current || (current.phase !== "loading" && current.refreshAfter <= system.Now()))
         task.defer(() => readDraft(selection, false))
       const report = current?.report
-      if (
-        !report &&
-        (current?.phase === "ready" || !builtInDraftProviders.includes(model.providerId))
-      )
-        return null
-      if (report?.enabled === false || report?.openaiSource === "codex") return null
-      const windows = report?.windows ? modelWindows(report, model) : []
+      if (!report?.enabled || report.openaiSource === "codex") return null
+      const windows = report.windows ? modelWindows(report, model) : []
       const open = popover.IsOpen("draft-usage")
       return v.Memo(
         "draft-usage",
         JSON.stringify([selection.key, model.modelId, version, open]),
         () =>
-          view.draftTrigger(report?.provider ?? model.providerId, windows, open, () =>
+          view.draftTrigger(report.provider ?? model.providerId, windows, open, () =>
             popover.Toggle({
               id: "draft-usage",
               anchorKey: "draft-usage-trigger",
@@ -423,13 +424,8 @@ module.exports = plugin.defineWindow((ctx) => {
     id: "usage",
     title: "Provider usage",
     description: "Subscription limits and reset times.",
-    entries: [
-      { id: "usage-in-new-sessions", title: "Usage in new sessions" },
-      { id: "openai-usage-source", title: "OpenAI usage source" },
-      { id: "openai-path", title: view.executableTitles.openai },
-      { id: "antigravity-acp-path", title: view.executableTitles["antigravity-acp"] },
-    ],
-    render(v, props) {
+    entries: [{ id: "usage-in-new-sessions", title: "Usage in new sessions" }],
+    render(v) {
       const key = scope().key
       const current = state.key === key ? state : { phase: "idle" }
       if (current.phase === "idle")
@@ -440,15 +436,7 @@ module.exports = plugin.defineWindow((ctx) => {
       const go = goEnabled.Get()
       const showDraft = showDraftUsage.Get()
       const quotaLayout = quotaLayouts.Get()[key]
-      const entry = props?.target
-      const reveal = entry === "openai-usage-source" ? "openai" : entry?.replace(/-path$/, "")
       const collapsed = collapsedSections.Get()
-      if (reveal && collapsed[reveal]) {
-        task.defer(() => {
-          const current = collapsedSections.Get()
-          if (current[reveal]) collapsedSections.Set({ ...current, [reveal]: false })
-        })
-      }
       return v.Memo(
         "provider-usage",
         JSON.stringify([
@@ -459,7 +447,6 @@ module.exports = plugin.defineWindow((ctx) => {
           showDraft,
           collapsedSections.Version(),
           quotaLayouts.Version(),
-          reveal,
         ]),
         () =>
           view.page(current, system.Now(), local ? editPath : undefined, {
@@ -470,7 +457,7 @@ module.exports = plugin.defineWindow((ctx) => {
             toggleDraft: (enabled) => showDraftUsage.Set(enabled),
             toggleProvider: (provider, enabled) => refresh({ type: "enabled", provider, enabled }),
             selectOpenAISource,
-            collapsed: reveal ? { ...collapsed, [reveal]: false } : collapsed,
+            collapsed,
             toggleSection: (id) => {
               const collapsed = collapsedSections.Get()
               collapsedSections.Set({ ...collapsed, [id]: !collapsed[id] })

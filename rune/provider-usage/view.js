@@ -220,9 +220,7 @@ function providerHeading(section, open, switchState, toggleSection) {
 
 function page(state, now, editPath, preferences) {
   const busy = state.phase === "idle" || state.phase === "saving" || state.phase === "loading"
-  const visibleSections = sections.filter(
-    ({ id }) => id === "opencode-go" || state.providers?.includes(id),
-  )
+  const visibleSections = sections.filter(({ id }) => state.providers?.includes(id))
   return ui.col({ w: "full", gap: 24 }, [
     ui.settingsList({ key: "usage-display" }, [
       ui.settingsRow(
@@ -240,6 +238,9 @@ function page(state, now, editPath, preferences) {
     ]),
     ...(!state.providers && busy
       ? [ui.text("Checking configured providers…", { size: 13, color: "text-muted" })]
+      : []),
+    ...(state.phase === "ready" && !visibleSections.length
+      ? [ui.text("No supported providers are available.", { size: 13, color: "text-muted" })]
       : []),
     ...visibleSections.map((section) => {
       const { id, title } = section

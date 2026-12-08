@@ -2,9 +2,6 @@ import { Provider } from "@opencode/plugin/effect"
 import { define } from "@opencode/plugin/effect/plugin"
 import { Cache, Effect, Schema } from "effect"
 import { UsageRpc, type OpenAISource, type ProviderId, type Usage } from "../rpc.js"
-import { readAntigravityUsage } from "./antigravity.js"
-import { readCodexUsage } from "./codex.js"
-import { readOpenAIUsage } from "./openai.js"
 import { pathDirectory, readPathOverride } from "./path-preferences.js"
 
 const cliOptions = Schema.Struct({
@@ -23,12 +20,31 @@ const optionsSchema = Schema.Struct({
   antigravityEnabled: Schema.optionalKey(Schema.Boolean),
 })
 const providers: readonly ProviderId[] = ["openai", "antigravity-acp", "qoder"]
+const goProvider = Provider.ID.make("opencode-go")
+
+function loadUsage<A extends Usage | undefined>(
+  load: () => Promise<Effect.Effect<A>>,
+): Effect.Effect<A | Usage> {
+  return Effect.tryPromise(load).pipe(
+    Effect.flatten,
+    Effect.orElseSucceed(() => ({ windows: [], message: "Could not load the usage reader." })),
+  )
+}
 
 export const Plugin = define({
   id: "opencode-provider-usage",
   effect: Effect.fn("ProviderUsagePlugin")(function* (ctx) {
     const options = Schema.decodeUnknownSync(optionsSchema)(ctx.options)
     const qoderProviderId = Provider.ID.make(options.qoder?.providerId?.trim() || "qoder")
+    const modelProviders = {
+      openai: Provider.ID.make("openai"),
+      "antigravity-acp": Provider.ID.make("antigravity-acp"),
+      qoder: qoderProviderId,
+    }
+    const availableProviders = ctx.provider.list().pipe(
+      Effect.map(({ data }) => new Set(data.map((provider) => provider.id))),
+      Effect.orElseSucceed(() => new Set<Provider.ID>()),
+    )
     const paths = {
       openai: options.codex?.path?.trim() || options.codexPath?.trim() || process.env.CODEX_BIN,
       "antigravity-acp":
@@ -48,35 +64,28 @@ export const Plugin = define({
     const codex = yield* Cache.make({
       capacity: 4,
       timeToLive: "30 seconds",
-      lookup: (path: string) => readCodexUsage(ctx.location.directory, path || undefined),
+      lookup: (path: string) =>
+        loadUsage(async () =>
+          (await import("./codex.js")).readCodexUsage(ctx.location.directory, path || undefined),
+        ),
     })
     const agy = yield* Cache.make({
       capacity: 4,
       timeToLive: "30 seconds",
-      lookup: (path: string) => readAntigravityUsage(ctx.location.directory, path || undefined),
+      lookup: (path: string) =>
+        loadUsage(async () =>
+          (await import("./antigravity.js")).readAntigravityUsage(
+            ctx.location.directory,
+            path || undefined,
+          ),
+        ),
     })
     const qoder = yield* Cache.make({
       capacity: 4,
       timeToLive: "30 seconds",
       lookup: (path: string) =>
-        Effect.tryPromise(() => import("./qoder.js")).pipe(
-          Effect.flatMap(({ readQoderUsage }) => readQoderUsage(path || undefined)),
-          Effect.orElseSucceed(() => ({
-            windows: [],
-            message: "Could not load the Qoder usage reader.",
-          })),
-        ),
+        loadUsage(async () => (await import("./qoder.js")).readQoderUsage(path || undefined)),
     })
-    const hasQoderProvider = ctx.provider.get({ providerID: qoderProviderId }).pipe(
-      Effect.map(({ data }) => data.activation !== "disabled"),
-      Effect.orElseSucceed(() => false),
-    )
-    const configuredProviders = (selection: readonly ProviderId[]) =>
-      selection.includes("qoder")
-        ? Effect.map(hasQoderProvider, (configured) =>
-            configured ? selection : selection.filter((provider) => provider !== "qoder"),
-          )
-        : Effect.succeed(selection)
 
     const readUsage = (
       provider: ProviderId,
@@ -100,7 +109,7 @@ export const Plugin = define({
       }
       const cli = picker ? Effect.succeed({ windows: [] }) : read(codex, executable || "")
       if (source === "codex") return cli
-      return readOpenAIUsage(ctx).pipe(
+      return loadUsage(async () => (await import("./openai.js")).readOpenAIUsage(ctx)).pipe(
         Effect.flatMap((usage) => {
           if (usage) return Effect.succeed(usage)
           if (source === "auto") return cli
@@ -118,23 +127,26 @@ export const Plugin = define({
 
     yield* ctx.rpc
       .register(UsageRpc, {
-        list: () => Effect.map(configuredProviders(providers), (providers) => ({ providers })),
+        list: () =>
+          Effect.map(availableProviders, (available) => ({
+            providers: providers.filter((provider) => available.has(modelProviders[provider])),
+            go: available.has(goProvider),
+          })),
         openai: () =>
           Effect.gen(function* () {
+            if (!(yield* availableProviders).has(modelProviders.openai)) return { windows: [] }
             if (!(yield* enabled("openai"))) return { windows: [] }
             const source = yield* getOpenAISource
             return yield* readUsage("openai", true, undefined, false, source)
           }),
         read: (input) =>
           Effect.gen(function* () {
-            const selection = yield* configuredProviders(
-              providers.filter((provider) => {
-                const modelProvider = provider === "qoder" ? qoderProviderId : provider
-                return (
-                  (!input.providers || input.providers.includes(provider)) &&
-                  (!input.modelProviders || input.modelProviders.includes(modelProvider))
-                )
-              }),
+            const available = yield* availableProviders
+            const selection = providers.filter(
+              (provider) =>
+                available.has(modelProviders[provider]) &&
+                (!input.providers || input.providers.includes(provider)) &&
+                (!input.modelProviders || input.modelProviders.includes(modelProviders[provider])),
             )
             const reports = yield* Effect.forEach(
               selection,
@@ -172,7 +184,8 @@ export const Plugin = define({
         setEnabled: ({ provider, enabled }) =>
           Effect.gen(function* () {
             if (!allowed[provider]) return { enabled: false }
-            if (provider === "qoder" && !(yield* hasQoderProvider)) return { enabled: false }
+            if (!(yield* availableProviders).has(modelProviders[provider]))
+              return { enabled: false }
             yield* ctx.storage.set(key(provider), enabled)
             return { enabled }
           }),

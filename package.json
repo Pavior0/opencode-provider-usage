@@ -3,10 +3,22 @@
   "name": "opencode-provider-usage",
   "version": "0.2.0",
   "private": true,
-  "description": "Track Codex and Google Antigravity usage limits and reset times in OpenCode Rune and TUI",
-  "license": "MIT",
+  "description": "Track Codex, Google Antigravity, and Qoder usage limits in OpenCode Rune and TUI",
+  "keywords": [
+    "antigravity",
+    "chatgpt",
+    "codex",
+    "opencode",
+    "opencode-plugin",
+    "opencode-rune",
+    "qoder",
+    "rate-limit",
+    "tui",
+    "usage-tracker"
+  ],
   "homepage": "https://github.com/Pavior0/opencode-provider-usage#readme",
   "bugs": "https://github.com/Pavior0/opencode-provider-usage/issues",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Pavior0/opencode-provider-usage.git"
@@ -22,24 +34,16 @@
     "check": "bun fmt --check && tsc --noEmit && bun build rune/provider-usage/init.js --external @opencode/plugin --external @opencode/ui > /dev/null",
     "format": "bun fmt"
   },
-  "peerDependencies": {
-    "@opencode/plugin": "^2.4.3",
-    "effect": "^4.1.0"
+  "dependencies": {
+    "@qoder-ai/qoder-agent-sdk": "1.0.61"
   },
   "devDependencies": {
     "@opencode/plugin": "2.4.3",
     "effect": "4.1.0",
     "typescript": "^5.9.3"
   },
-  "keywords": [
-    "opencode",
-    "opencode-plugin",
-    "opencode-rune",
-    "codex",
-    "chatgpt",
-    "antigravity",
-    "rate-limit",
-    "usage-tracker",
-    "tui"
-  ]
+  "peerDependencies": {
+    "@opencode/plugin": "^2.4.3",
+    "effect": "^4.1.0"
+  }
 }

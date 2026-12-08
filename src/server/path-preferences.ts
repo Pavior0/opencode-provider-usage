@@ -4,7 +4,11 @@ import { isAbsolute, join, resolve } from "node:path"
 import { Effect } from "effect"
 import type { ProviderId } from "../rpc.js"
 
-const fileNames = { openai: "codex.path", "antigravity-acp": "antigravity.path" }
+const fileNames = {
+  openai: "codex.path",
+  "antigravity-acp": "antigravity.path",
+  qoder: "qoder.path",
+}
 
 export const pathDirectory = resolve(
   process.env.OPENCODE_CONFIG_DIR ||

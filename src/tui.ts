@@ -1,8 +1,13 @@
 import { Plugin } from "@opencode/plugin/tui"
 import { UsageRpc, type ProviderId } from "./rpc.js"
 
-const names = { openai: "OpenAI", "antigravity-acp": "Antigravity" }
-const sources = { opencode: "ChatGPT account", codex: "Codex CLI", agy: "Antigravity CLI" }
+const names = { openai: "OpenAI", "antigravity-acp": "Antigravity", qoder: "Qoder" }
+const sources = {
+  opencode: "ChatGPT account",
+  codex: "Codex CLI",
+  agy: "Antigravity CLI",
+  qodercli: "Qoder CLI",
+}
 
 export default Plugin.define({
   id: "opencode-provider-usage",
@@ -40,7 +45,11 @@ export default Plugin.define({
                     const reset = window.resetsAt
                       ? ` · resets ${new Date(window.resetsAt).toLocaleString()}`
                       : ""
-                    return `${label}\n${bar}  ${Math.round(window.usedPercent)}% used${reset}`
+                    const percent = `${Math.round(window.usedPercent)}% used`
+                    const usage = window.credits
+                      ? `${window.credits.used.toLocaleString()} / ${window.credits.total.toLocaleString()} Credits (${percent})`
+                      : percent
+                    return `${label}\n${bar}  ${usage}${reset}`
                   })
                   return [
                     header,
@@ -68,12 +77,12 @@ export default Plugin.define({
           title: "Provider usage: Enable or disable queries",
           palette: true,
           run: async () => {
+            const { providers } = await rpc.list({}, scope()).catch(() => ({
+              providers: ["openai", "antigravity-acp"] satisfies ProviderId[],
+            }))
             const provider = await ctx.ui.dialog.select<ProviderId>({
               title: "Provider usage",
-              options: [
-                { title: names.openai, value: "openai" },
-                { title: names["antigravity-acp"], value: "antigravity-acp" },
-              ],
+              options: providers.map((provider) => ({ title: names[provider], value: provider })),
             })
             if (!provider) return
             const enabled = await ctx.ui.dialog.select<boolean>({

@@ -12,6 +12,12 @@
           // "path": "/path/to/agy",
           "enabled": true,
         },
+        "qoder": {
+          // "path": "/path/to/qodercli",
+          // Use the provider ID (before "/" in provider/model), not the display name.
+          "providerId": "qoder",
+          "enabled": true,
+        },
       },
     },
   ],

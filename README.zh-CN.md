@@ -67,6 +67,7 @@ opencode plugin add https://github.com/Pavior0/opencode-provider-usage.git
 | Codex（ChatGPT 登录）        | 支持        | 支持        | 支持            | 支持 |
 | Codex CLI                    | 支持        | —           | —               | 支持 |
 | Google AI（Antigravity CLI） | 支持        | 支持        | 支持            | 支持 |
+| Qoder CLI                    | 支持        | 支持        | 支持            | 支持 |
 
 新会话的额度详情和模型选择器的用量标记仅适用于兼容模型。
 
@@ -84,16 +85,21 @@ opencode plugin add https://github.com/Pavior0/opencode-provider-usage.git
 
 在 **OpenAI → Usage source** 中可选择 **Automatic**、**ChatGPT account** 或 **Codex CLI**。自动模式优先使用 OpenCode 中的 ChatGPT 登录，其次使用 Codex CLI。
 
-在 **Settings → Provider usage** 中，可为本地服务端设置 Codex 或 Antigravity 可执行文件的绝对路径。清空该值可恢复自动检测。
+在 **Settings → Provider usage** 中，可为本地服务端设置 Codex、Antigravity 或 Qoder 可执行文件的绝对路径。清空该值可恢复自动检测。
 
-远程服务端通过 `opencode.json(c)` 配置。参见[配置示例](examples/opencode.jsonc)。
+服务端可以通过 `opencode.json(c)` 配置。参见[配置示例](examples/opencode.jsonc)。
 
-| 选项                  | 默认   | 用途                                           |
-| --------------------- | ------ | ---------------------------------------------- |
-| `codex.path`          | 自动   | Codex 可执行文件路径，优先于 `CODEX_BIN`。     |
-| `antigravity.path`    | 自动   | Antigravity 可执行文件路径，优先于 `AGY_BIN`。 |
-| `codex.enabled`       | `true` | 设为 `false` 停止 OpenAI 用量查询。            |
-| `antigravity.enabled` | `true` | 设为 `false` 停止 Antigravity 用量查询。       |
+| 选项                  | 默认    | 用途                                           |
+| --------------------- | ------- | ---------------------------------------------- |
+| `codex.path`          | 自动    | Codex 可执行文件路径，优先于 `CODEX_BIN`。     |
+| `antigravity.path`    | 自动    | Antigravity 可执行文件路径，优先于 `AGY_BIN`。 |
+| `codex.enabled`       | `true`  | 设为 `false` 停止 OpenAI 用量查询。            |
+| `antigravity.enabled` | `true`  | 设为 `false` 停止 Antigravity 用量查询。       |
+| `qoder.path`          | 自动    | Qoder CLI 可执行文件路径，优先于 `QODER_BIN`。 |
+| `qoder.enabled`       | `true`  | 设为 `false` 停止 Qoder 用量查询。             |
+| `qoder.providerId`    | `qoder` | Rune 中关联 Qoder 用量的 provider ID。         |
+
+只有当前 OpenCode 工作区存在与 `qoder.providerId` 匹配的 provider 时，才显示 Qoder 用量。默认 ID 是 `qoder`；自定义 provider 请填写 `provider/model` 中斜杠前的实际 ID。查询时服务端按需加载官方 [Qoder Agent SDK](https://docs.qoder.com/cli/sdk/cost-usage)。请在服务端安装新版 Qoder CLI 并登录，或在服务端环境设置 `QODER_PERSONAL_ACCESS_TOKEN`。额度查询不会调用模型。
 
 ## 开发
 

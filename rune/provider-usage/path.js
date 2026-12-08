@@ -1,4 +1,8 @@
-const fileNames = { openai: "codex.path", "antigravity-acp": "antigravity.path" }
+const fileNames = {
+  openai: "codex.path",
+  "antigravity-acp": "antigravity.path",
+  qoder: "qoder.path",
+}
 
 const writer = `
 const { access, constants, mkdir, rename, rm, stat, writeFile } = require("node:fs/promises");
@@ -6,7 +10,7 @@ const { randomUUID } = require("node:crypto");
 const { basename, isAbsolute, join } = require("node:path");
 
 async function save({ directory, file, path }) {
-  if (!isAbsolute(directory) || basename(directory) !== "provider-usage" || !["codex.path", "antigravity.path"].includes(file)) {
+  if (!isAbsolute(directory) || basename(directory) !== "provider-usage" || !${JSON.stringify(Object.values(fileNames))}.includes(file)) {
     return { error: "The server did not provide a valid settings directory." };
   }
 

@@ -2,7 +2,7 @@ import { accessSync, constants, statSync } from "node:fs"
 import { homedir } from "node:os"
 import { delimiter, isAbsolute, join, resolve } from "node:path"
 
-export function findExecutable(name: "agy" | "codex", override?: string) {
+export function findExecutable(name: "agy" | "codex" | "qodercli", override?: string) {
   const home = homedir()
   const windows = process.platform === "win32"
   const binary = windows ? `${name}.exe` : name

@@ -1,13 +1,24 @@
 const ui = require("@opencode/ui")
 
-const names = { openai: "OpenAI", "antigravity-acp": "Antigravity" }
-const sources = { opencode: "ChatGPT account", codex: "Codex CLI", agy: "Antigravity CLI" }
+const names = { openai: "OpenAI", "antigravity-acp": "Antigravity", qoder: "Qoder" }
+const sources = {
+  opencode: "ChatGPT account",
+  codex: "Codex CLI",
+  agy: "Antigravity CLI",
+  qodercli: "Qoder CLI",
+}
 const openaiSources = { auto: "Automatic", chatgpt: "ChatGPT account", codex: "Codex CLI" }
-const paths = { openai: "codex.path", "antigravity-acp": "antigravity.path" }
+const paths = { openai: "codex.path", "antigravity-acp": "antigravity.path", qoder: "qoder.path" }
+const executableTitles = {
+  openai: "Codex executable",
+  "antigravity-acp": "Antigravity executable",
+  qoder: "Qoder executable",
+}
 const sections = [
   { id: "opencode-go", title: "OpenCode Go", icon: "opencode", layout: [false, false, false] },
   { id: "openai", title: "OpenAI", icon: "openai", layout: [false] },
   { id: "antigravity-acp", title: "Google AI", icon: "google", layout: [true] },
+  { id: "qoder", title: "Qoder", icon: "custom-managed-provider", layout: [false] },
 ]
 const quotaGap = 20
 const quotaPadding = 20
@@ -33,31 +44,42 @@ function meter(window, now, index, compact = false) {
   const reached = window.limited || used >= 100
   const reset = resetLabel(window.resetsAt, now)
   const label = window.label === "5-hour" ? "5-hour window" : window.label
+  const percent = Math.round(used) + "% used"
+  const usage = window.credits
+    ? window.credits.used.toLocaleString() +
+      " / " +
+      window.credits.total.toLocaleString() +
+      " Credits (" +
+      percent +
+      ")"
+    : percent
   const trackHeight = compact ? 4 : meterTrackHeight
-  const resetText = reset ? ui.text(reset, { size: 12, color: "text-muted", tabular: true }) : null
+  const resetText = reset
+    ? ui.text(reset, { w: "full", wrap: true, size: 12, color: "text-muted", tabular: true })
+    : null
+  const labelStyle = { weight: compact ? "medium" : "semibold", size: compact ? 12 : 14 }
+  const usageStyle = {
+    ...(compact ? { size: 12 } : {}),
+    tabular: true,
+    color: reached ? "status-danger-strong" : "text-muted",
+  }
+  const summary = window.credits
+    ? ui.col({ w: "full", gap: 3 }, [
+        ui.text(label, { ...labelStyle, w: "full", wrap: true }),
+        ui.text(usage, { ...usageStyle, w: "full", wrap: true }),
+      ])
+    : ui.rich(
+        [
+          { text: label, weight: labelStyle.weight },
+          { text: " · " + usage, color: usageStyle.color },
+        ],
+        { w: "full", wrap: true, size: labelStyle.size, tabular: true },
+      )
   return ui.col({ key: "window-" + index, w: "full", gap: compact ? 6 : meterGap }, [
-    ui.row(
-      {
-        w: "full",
-        minH: compact ? undefined : meterHeaderHeight,
-        align: "center",
-        justify: "between",
-        gap: 6,
-        wrap: true,
-      },
-      [
-        ui.row({ align: "center", gap: 6 }, [
-          ui.text(label, { weight: compact ? "medium" : "semibold", size: compact ? 12 : 14 }),
-          ui.text("·", { color: "text-muted" }),
-          ui.text(Math.round(used) + "% used", {
-            ...(compact ? { size: 12 } : {}),
-            tabular: true,
-            color: reached ? "status-danger-strong" : "text-muted",
-          }),
-        ]),
-        ...(resetText ? [resetText] : []),
-      ],
-    ),
+    ui.col({ w: "full", minH: compact ? undefined : meterHeaderHeight, gap: 3 }, [
+      summary,
+      ...(resetText ? [resetText] : []),
+    ]),
     ui.row({ key: "track", w: "full", h: trackHeight, gap: 4 }, [
       ...(used > 0
         ? [
@@ -118,14 +140,20 @@ function quota(layout, report, loading, now) {
       report?.enabled === false
         ? "Usage queries are off."
         : (report?.message ?? "Quota unavailable.")
-    rows.push(ui.text(message, { color: "text-muted", size: 13 }))
+    rows.push(ui.text(message, { w: "full", wrap: true, color: "text-muted", size: 13 }))
   } else {
     const groups = quotaLayout(report.windows)
     for (const [index, window] of report.windows.entries()) {
       if (groups[index]) {
         rows.push(
           ui.row({ key: "group-" + index, minH: quotaGroupHeight, align: "center" }, [
-            ui.text(window.group, { weight: "medium", size: 13, lineHeight: 16 }),
+            ui.text(window.group, {
+              w: "full",
+              wrap: true,
+              weight: "medium",
+              size: 13,
+              lineHeight: 16,
+            }),
           ]),
         )
       }
@@ -191,6 +219,9 @@ function providerHeading(section, open, switchState, toggleSection) {
 }
 
 function page(state, now, editPath, preferences) {
+  const visibleSections = state.reports?.some((report) => report.provider === "qoder")
+    ? sections
+    : sections.filter((section) => section.id !== "qoder")
   return ui.col({ w: "full", gap: 24 }, [
     ui.settingsList({ key: "usage-display" }, [
       ui.settingsRow(
@@ -206,7 +237,7 @@ function page(state, now, editPath, preferences) {
         }),
       ),
     ]),
-    ...sections.map((section) => {
+    ...visibleSections.map((section) => {
       const { id, title } = section
       const go = id === "opencode-go"
       const openai = id === "openai"
@@ -270,7 +301,7 @@ function page(state, now, editPath, preferences) {
                       ui.settingsRow(
                         {
                           id: id + "-path",
-                          title: openai ? "Codex executable" : "Antigravity executable",
+                          title: executableTitles[id],
                           description: editPath ? executable : "Server plugin option: " + paths[id],
                         },
                         editPath
@@ -378,6 +409,8 @@ function draftUsage(state, windows, now, actions) {
     {
       key: "draft-usage-card",
       w: 344,
+      minW: 0,
+      shrink: true,
       gap: 12,
       pad: 12,
       radius: 8,
@@ -404,10 +437,12 @@ function draftUsage(state, windows, now, actions) {
           draftAction("draft-usage-dismiss", "close", 18, "Close usage", actions.dismiss),
         ]),
       ]),
-      ...(status ? [ui.text(status, { color: "text-muted", size: 13 })] : []),
+      ...(status
+        ? [ui.text(status, { w: "full", wrap: true, color: "text-muted", size: 13 })]
+        : []),
       ...windows.map((window, index) => meter(window, now, index, true)),
     ],
   )
 }
 
-module.exports = { page, names, openaiSources, quotaLayout, draftTrigger, draftUsage }
+module.exports = { page, executableTitles, openaiSources, quotaLayout, draftTrigger, draftUsage }

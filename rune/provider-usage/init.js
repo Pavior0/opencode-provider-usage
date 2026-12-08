@@ -4,6 +4,7 @@ const paths = require("./path")
 const ui = require("@opencode/ui")
 
 const draftFreshForMs = 30_000
+const builtInDraftProviders = ["openai", "antigravity-acp", "opencode-go"]
 
 module.exports = plugin.defineWindow((ctx) => {
   const composer = ctx.GetService("Composer")
@@ -116,7 +117,10 @@ module.exports = plugin.defineWindow((ctx) => {
               ? { ...report, ...saved, source: undefined, message: undefined, windows: [] }
               : report,
           )
-          invalidateDrafts(location.server || "local", change.provider)
+          invalidateDrafts(
+            location.server || "local",
+            change.provider === "qoder" ? undefined : change.provider,
+          )
           if (scope().key === location.key) {
             pickerRead = null
             models.SetBadges([])
@@ -183,7 +187,7 @@ module.exports = plugin.defineWindow((ctx) => {
       return
     task.spawn(async () => {
       const input = await dialog.PromptAsync({
-        title: report.provider === "openai" ? "Codex executable" : "Antigravity executable",
+        title: view.executableTitles[report.provider],
         body: "Enter an absolute path. Leave blank to use the server default.",
         confirmLabel: "Save",
         placeholder: report.executable || "Automatic",
@@ -201,7 +205,10 @@ module.exports = plugin.defineWindow((ctx) => {
         await dialog.AlertAsync({ title: "Could not change executable", body: result.error })
         return
       }
-      invalidateDrafts(location.server || "local", report.provider)
+      invalidateDrafts(
+        location.server || "local",
+        report.provider === "qoder" ? undefined : report.provider,
+      )
       if (scope().key !== location.key) return
       pickerRead = null
       models.SetBadges([])
@@ -222,10 +229,8 @@ module.exports = plugin.defineWindow((ctx) => {
 
   function modelBadges(reports) {
     return models.List().flatMap((model) => {
-      const report = reports.find(
-        (entry) => entry.provider === model.providerId && entry.source !== "codex",
-      )
-      if (!report) return []
+      const report = modelReport(reports, model.providerId)
+      if (!report || report.source === "codex") return []
       const windows = modelWindows(report, model)
       if (!windows.length) return []
       const highest = Math.max(...windows.map((window) => window.usedPercent))
@@ -240,18 +245,23 @@ module.exports = plugin.defineWindow((ctx) => {
     })
   }
 
+  function modelReport(reports, providerId) {
+    const matching = reports.filter(
+      (report) => (report.modelProviderId ?? report.provider) === providerId,
+    )
+    return matching.find((report) => report.provider === "qoder" && report.enabled) ?? matching[0]
+  }
+
   function readPicker() {
     const location = scope()
     if (composer.Picker() !== "model" || !server.IsLive() || pickerRead?.key === location.key)
       return
-    const providers = [...new Set(models.List().map((model) => model.providerId))].filter((id) =>
-      Object.hasOwn(view.names, id),
-    )
-    if (!providers.length) return
+    const modelProviders = [...new Set(models.List().map((model) => model.providerId))]
+    if (!modelProviders.length) return
     pickerRead = location
     task.spawn(async () => {
       try {
-        const result = await rpc(location, "read", { providers, picker: true })
+        const result = await rpc(location, "read", { modelProviders, picker: true })
         if (pickerRead === location && scope().key === location.key)
           models.SetBadges(modelBadges(result.reports))
       } catch {
@@ -279,11 +289,7 @@ module.exports = plugin.defineWindow((ctx) => {
 
   function draftSelection() {
     const model = composer.Model()
-    if (
-      !model ||
-      !(Object.hasOwn(view.names, model.providerId) || model.providerId === "opencode-go")
-    )
-      return null
+    if (!model) return null
     const tab = tabs.List().find((item) => item.active)
     if (tab?.kind !== "draft") return null
     const location = scope()
@@ -315,11 +321,11 @@ module.exports = plugin.defineWindow((ctx) => {
         report = { ...(await readGo(selection.location)), enabled: true }
       } else {
         const response = await rpc(selection.location, "read", {
-          providers: [provider],
+          modelProviders: [provider],
           picker: true,
           fresh,
         })
-        report = response.reports.find((item) => item.provider === provider)
+        report = modelReport(response.reports, provider)
       }
       result = { phase: "ready", report }
     } catch {
@@ -348,6 +354,11 @@ module.exports = plugin.defineWindow((ctx) => {
       if (!current || (current.phase !== "loading" && current.refreshAfter <= system.Now()))
         task.defer(() => readDraft(selection, false))
       const report = current?.report
+      if (
+        !report &&
+        (current?.phase === "ready" || !builtInDraftProviders.includes(model.providerId))
+      )
+        return null
       if (report?.enabled === false || report?.openaiSource === "codex") return null
       const windows = report?.windows ? modelWindows(report, model) : []
       const open = popover.IsOpen("draft-usage")
@@ -355,7 +366,7 @@ module.exports = plugin.defineWindow((ctx) => {
         "draft-usage",
         JSON.stringify([selection.key, model.modelId, version, open]),
         () =>
-          view.draftTrigger(model.providerId, windows, open, () =>
+          view.draftTrigger(report?.provider ?? model.providerId, windows, open, () =>
             popover.Toggle({
               id: "draft-usage",
               anchorKey: "draft-usage-trigger",
@@ -401,10 +412,8 @@ module.exports = plugin.defineWindow((ctx) => {
     entries: [
       { id: "usage-in-new-sessions", title: "Usage in new sessions" },
       { id: "openai-usage-source", title: "OpenAI usage source" },
-      ...Object.entries(view.names).map(([id, name]) => ({
-        id: id + "-path",
-        title: name + " executable",
-      })),
+      { id: "openai-path", title: view.executableTitles.openai },
+      { id: "antigravity-acp-path", title: view.executableTitles["antigravity-acp"] },
     ],
     render(v, props) {
       const key = scope().key
@@ -498,6 +507,13 @@ module.exports = plugin.defineWindow((ctx) => {
   })
   sessions.RoutedChanged.Connect(routeChanged)
   server.Connected.Connect(routeChanged)
+  server.OnEvent("provider.updated").Connect((event) => {
+    const location = scope()
+    if (event.directory && event.directory !== location.directory) return
+    invalidateDrafts(event.serverId)
+    if (state.key === location.key) set({ phase: "idle" })
+    routeChanged()
+  })
   server.OnEvent("credential.", { server: "*" }).Connect((event) => {
     const integration = event.data?.integrationID
     if (integration === "openai") invalidateDrafts(event.serverId, "openai")

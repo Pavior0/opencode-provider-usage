@@ -69,6 +69,7 @@ See [Rune's installation documentation](https://github.com/anomalyco/opencode-ru
 | Codex via ChatGPT sign-in     | Yes           | Yes              | Yes               | Yes |
 | Codex CLI                     | Yes           | —                | —                 | Yes |
 | Google AI via Antigravity CLI | Yes           | Yes              | Yes               | Yes |
+| Qoder CLI                     | Yes           | Yes              | Yes               | Yes |
 
 New-session details and model-picker badges are available only for compatible models.
 
@@ -86,9 +87,9 @@ New-session details and model-picker badges are available only for compatible mo
 
 Under **OpenAI → Usage source**, select **Automatic**, **ChatGPT account**, or **Codex CLI**. Automatic uses the ChatGPT login in OpenCode when available and otherwise uses Codex CLI.
 
-For a local server, set an absolute path to the Codex or Antigravity executable in **Settings → Provider usage**. Clear the path to restore automatic detection.
+For a local server, set an absolute path to the Codex, Antigravity, or Qoder executable in **Settings → Provider usage**. Clear the path to restore automatic detection.
 
-For a remote server, configure the plugin in `opencode.json(c)`. See the [example configuration](examples/opencode.jsonc).
+Configure the plugin in `opencode.json(c)`. See the [example configuration](examples/opencode.jsonc).
 
 | Option                | Default | Meaning                                                            |
 | --------------------- | ------- | ------------------------------------------------------------------ |
@@ -96,6 +97,11 @@ For a remote server, configure the plugin in `opencode.json(c)`. See the [exampl
 | `antigravity.path`    | Auto    | Antigravity executable path. Overrides `AGY_BIN`.                  |
 | `codex.enabled`       | `true`  | Set to `false` to disable OpenAI quota queries at the server.      |
 | `antigravity.enabled` | `true`  | Set to `false` to disable Antigravity quota queries at the server. |
+| `qoder.path`          | Auto    | Qoder CLI executable path. Overrides `QODER_BIN`.                  |
+| `qoder.enabled`       | `true`  | Set to `false` to disable Qoder quota queries at the server.       |
+| `qoder.providerId`    | `qoder` | Provider ID to show Qoder usage for in Rune.                       |
+
+Qoder usage appears only when the current OpenCode location has a provider matching `qoder.providerId`. The default is `qoder`; for a custom provider, use the exact ID before the slash in `provider/model`. When usage is queried, the server loads the official [Qoder Agent SDK](https://docs.qoder.com/cli/sdk/cost-usage) on demand. Install an up-to-date Qoder CLI on the OpenCode server and sign in there, or set `QODER_PERSONAL_ACCESS_TOKEN` in the server environment. Reading quota does not run a model.
 
 ## Development
 

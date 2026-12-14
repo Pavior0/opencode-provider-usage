@@ -1,6 +1,6 @@
 <h1 align="center">Provider Usage</h1>
 
-<p align="center">适用于 <a href="https://github.com/anomalyco/opencode-rune">OpenCode (Rune)</a> 和 OpenCode TUI 的订阅额度与重置时间面板。</p>
+<p align="center">适用于 <a href="https://github.com/anomalyco/opencode/tree/dev/packages/desktop">OpenCode (Rune)</a> 和 OpenCode TUI 的订阅额度与重置时间面板。</p>
 
 <p align="center">
   <a href="https://opencode.ai"><picture><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-dark-20.svg" media="(prefers-color-scheme: dark)"><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" media="(prefers-color-scheme: light)"><img src="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" alt="Works with OpenCode" height="20"></picture></a>
@@ -20,7 +20,7 @@
 
 ## 安装
 
-要求 OpenCode V2（`@opencode/plugin` 2.4.3 或更高版本）。Rune 窗口插件要求插件契约 1.15 或更高版本。
+要求 OpenCode V2（`@opencode/plugin` 2.4.3 或更高版本）。Rune 窗口插件要求插件契约 1.15 或更高版本；契约 1.20 起的 Rune 对第三方插件默认拒绝特权能力，`plugin.toml` 已按需声明 `process` 和 `server-write`。
 
 ### 使用 Agent 安装
 
@@ -51,7 +51,7 @@ opencode plugin add https://github.com/Pavior0/opencode-provider-usage.git
 2. 克隆或下载本仓库，将 `rune/provider-usage` 整个目录复制到 `<Rune 数据目录>/plugins/provider-usage`。确认 `plugin.toml` 位于目标目录的根部。更新前保留已有的本地修改。
 3. 重新打开 Rune，在授权提示中选择 **Enable**。更新已安装的插件时，可在 **Settings → Extensions → Plugins → Provider Usage → Reload** 重新加载。
 
-参见 [Rune 插件安装文档](https://github.com/anomalyco/opencode-rune/blob/dev/crates/opencode-plugin-spec/docs/writing-a-plugin.md#8-run-and-install-it)。
+参见 [Rune 插件安装文档](https://github.com/anomalyco/opencode/blob/dev/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md#8-run-and-install-it)。
 
 ## 使用
 

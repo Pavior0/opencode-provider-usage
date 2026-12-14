@@ -1,6 +1,6 @@
 <h1 align="center">Provider Usage</h1>
 
-<p align="center">Subscription quotas and reset times for <a href="https://github.com/anomalyco/opencode-rune">OpenCode (Rune)</a> and the OpenCode TUI.</p>
+<p align="center">Subscription quotas and reset times for <a href="https://github.com/anomalyco/opencode/tree/dev/packages/desktop">OpenCode (Rune)</a> and the OpenCode TUI.</p>
 
 <p align="center">
   <a href="https://opencode.ai"><picture><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-dark-20.svg" media="(prefers-color-scheme: dark)"><source srcset="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" media="(prefers-color-scheme: light)"><img src="https://opencode.ai/brand/badges/opencode-works-with-a-light-20.svg" alt="Works with OpenCode" height="20"></picture></a>
@@ -22,7 +22,7 @@
 
 ## Installation
 
-Requires OpenCode V2 with `@opencode/plugin` 2.4.3 or later. The Rune window plugin requires plugin contract 1.15 or later.
+Requires OpenCode V2 with `@opencode/plugin` 2.4.3 or later. The Rune window plugin requires plugin contract 1.15 or later; from contract 1.20, Rune denies privileged capabilities to third-party plugins by default, so `plugin.toml` declares the `process` and `server-write` it uses.
 
 ### Install with an agent
 
@@ -53,7 +53,7 @@ This completes the TUI installation. For Rune, install the window plugin on the 
 2. Clone or download this repository. Copy the entire `rune/provider-usage` directory to `<Rune data directory>/plugins/provider-usage`, with `plugin.toml` at the root of the copied directory. Preserve local modifications when updating an existing installation.
 3. Reopen Rune and select **Enable** at the approval prompt. To update an installed plugin, use **Settings → Extensions → Plugins → Provider Usage → Reload**.
 
-See [Rune's installation documentation](https://github.com/anomalyco/opencode-rune/blob/dev/crates/opencode-plugin-spec/docs/writing-a-plugin.md#8-run-and-install-it).
+See [Rune's installation documentation](https://github.com/anomalyco/opencode/blob/dev/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md#8-run-and-install-it).
 
 ## Usage
 

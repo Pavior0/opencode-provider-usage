@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "opencode-provider-usage",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Track Codex, Google Antigravity, and Qoder usage limits in OpenCode Rune and TUI",
   "keywords": [

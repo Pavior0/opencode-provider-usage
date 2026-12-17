@@ -355,7 +355,7 @@ module.exports = plugin.defineWindow((ctx) => {
     draftCache.set(selection.key, {
       ...identity,
       ...result,
-      refreshAfter: system.Now() + draftFreshForMs,
+      refreshAfter: request.refreshAfter ?? system.Now() + draftFreshForMs,
     })
     draftChanged.Fire()
   }
@@ -367,7 +367,7 @@ module.exports = plugin.defineWindow((ctx) => {
       if (!showDraftUsage.Get()) return null
       const selection = draftSelection()
       if (!selection) return null
-      const version = draftChanged.Version()
+      draftChanged.Version()
       const model = selection.model
       if (!server.IsLive() || (model.providerId === "opencode-go" && !goEnabled.Get())) return null
       const current = draftCache.get(selection.key)
@@ -379,7 +379,12 @@ module.exports = plugin.defineWindow((ctx) => {
       const open = popover.IsOpen("draft-usage")
       return v.Memo(
         "draft-usage",
-        JSON.stringify([selection.key, model.modelId, version, open]),
+        JSON.stringify([
+          selection.key,
+          report.provider,
+          windows.map((w) => [w.label, w.usedPercent]),
+          open,
+        ]),
         () =>
           view.draftTrigger(report.provider ?? model.providerId, windows, open, () =>
             popover.Toggle({
@@ -511,7 +516,10 @@ module.exports = plugin.defineWindow((ctx) => {
   server.OnEvent("provider.updated").Connect((event) => {
     const location = scope()
     if (event.directory && event.directory !== location.directory) return
-    invalidateDrafts(event.serverId)
+    for (const entry of draftCache.values()) {
+      if (entry.serverId === event.serverId) entry.refreshAfter = 0
+    }
+    draftChanged.Fire()
     if (state.key === location.key && state.phase !== "saving") set({ ...state, phase: "idle" })
     routeChanged()
   })
